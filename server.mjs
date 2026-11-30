@@ -38,4 +38,4 @@ const server = http.createServer(async (request,response) => {
   response.end(JSON.stringify({error:'داشبورد در دسترس نیست'}));
  }
 });
-server.listen(3080,'127.0.0.1',()=>console.log('داشبورد روی پورت داخلی ۳۰۸۰ آماده است'));
+server.listen(3080,process.env.GOLD_FX_HOST || '127.0.0.1',()=>console.log('داشبورد روی پورت داخلی ۳۰۸۰ آماده است'));
