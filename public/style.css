@@ -18,3 +18,8 @@ canvas{width:100%;height:clamp(135px,34vw,215px);margin-top:12px;display:block}
 footer{padding:4px 2px}
 [hidden]{display:none!important}
 
+
+:root { font-family: Tahoma, system-ui, sans-serif; line-height: 1.8; }
+h1, #rate { letter-spacing: normal; }
+#axis { direction: ltr; }
+canvas { direction: ltr; }

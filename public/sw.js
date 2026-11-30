@@ -1,4 +1,4 @@
-const CACHE = 'gold-fx-shell-v1';
+const CACHE = 'gold-fx-shell-v2-fa-btc';
 const SHELL = ['/', '/style.css', '/app.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));

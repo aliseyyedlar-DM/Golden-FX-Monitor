@@ -1,5 +1,5 @@
 [Unit]
-Description=Gold FX market collection
+Description=دریافت قیمت‌های بازار
 Wants=network-online.target
 After=network-online.target
 

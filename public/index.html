@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111713">
-  <title>Gold FX Monitor</title>
+  <title>پایش نرخ ضمنی تتر</title>
   <link rel="icon" href="/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
@@ -12,23 +12,23 @@
 </head>
 <body>
 <main>
-  <header><h1>Gold FX Monitor <small>Beta 0.1</small></h1></header>
+  <header><h1>پایش نرخ ضمنی تتر <small>نسخهٔ آزمایشی ۰٫۲</small></h1></header>
   <section class="card" aria-labelledby="rate-title">
-    <h2 id="rate-title">Implied USDT rate</h2>
-    <div class="headline"><span id="rate">—</span> <span class="unit">toman / USDT</span></div>
-    <p id="status" role="status">Loading market history…</p>
+    <h2 id="rate-title">نرخ ضمنی تتر از تترگلد</h2>
+    <div class="headline"><span id="rate">—</span> <span class="unit">تومان برای هر تتر</span></div>
+    <p id="status" role="status">در حال دریافت تاریخچهٔ قیمت…</p>
     <dl>
-      <div><dt>XAUT / toman</dt><dd id="local">—</dd><dd id="local-meta" class="meta"></dd></div>
-      <div><dt>XAUT / USDT</dt><dd id="global">—</dd><dd id="global-meta" class="meta"></dd></div>
+      <div><dt>قیمت تترگلد به تومان</dt><dd id="local">—</dd><dd id="local-meta" class="meta"></dd></div>
+      <div><dt>قیمت تترگلد به تتر</dt><dd id="global">—</dd><dd id="global-meta" class="meta"></dd></div>
     </dl>
   </section>
   <section class="card" aria-labelledby="history-title">
-    <h2 id="history-title">Last 24 hours</h2>
-    <p id="empty" hidden>No valid samples in this window.</p>
-    <canvas id="chart" hidden role="img" aria-label="24-hour history of the implied rate"></canvas>
-    <div id="axis" hidden><span>24h ago</span><span>12h ago</span><span>Now</span></div>
+    <h2 id="history-title">نمودار ۲۴ ساعت گذشته</h2>
+    <p id="empty" hidden>در این بازه دادهٔ معتبر ثبت نشده است.</p>
+    <canvas id="chart" hidden role="img" aria-label="نمودار ۲۴ساعتهٔ نرخ تتر"></canvas>
+    <div id="axis" hidden><span>۲۴ ساعت پیش</span><span>۱۲ ساعت پیش</span><span>اکنون</span></div>
   </section>
-  <footer>Collected every 5 minutes · Times shown in Tehran time</footer>
+  <footer>ثبت هر ۵ دقیقه · زمان‌ها به وقت تهران</footer>
 </main>
 </body>
 </html>

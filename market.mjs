@@ -4,49 +4,49 @@ export const BINANCE = 'https://data-api.binance.vision/api/v3/trades?symbol=XAU
 export const WALLEX = 'https://api.wallex.ir/v1/trades?symbol=XAUTTMN';
 
 export function positiveDecimal(value) {
-  if (typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value)) throw new Error('Invalid price');
+  if (typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value)) throw new Error('قیمت نامعتبر است');
   const number = Number(value);
   if (!['number', 'string'].includes(typeof value) || !Number.isFinite(number) ||
-      number < 0.00000001 || number > Number.MAX_SAFE_INTEGER) throw new Error('Invalid price');
+      number < 0.00000001 || number > Number.MAX_SAFE_INTEGER) throw new Error('قیمت نامعتبر است');
   return number;
 }
 
 export function utcTime(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value))
-    throw new Error('Expected an ISO UTC timestamp');
+    throw new Error('زمان باید با قالب استاندارد UTC باشد');
   const time = Date.parse(value);
   if (!Number.isSafeInteger(time) || new Date(time).toISOString() !==
-      (value.length === 20 ? value.replace('Z', '.000Z') : value)) throw new Error('Invalid timestamp');
+      (value.length === 20 ? value.replace('Z', '.000Z') : value)) throw new Error('زمان نامعتبر است');
   return time;
 }
 
 export function validateQuote({ price, time, unit }, allowedUnits, now) {
-  if (!allowedUnits.includes(unit)) throw new Error('Unexpected quote unit');
+  if (!allowedUnits.includes(unit)) throw new Error('واحد قیمت نامعتبر است');
   if (!Number.isSafeInteger(time) || time <= 0 || time > now || now - time > WINDOW)
-    throw new Error('Quote timestamp outside the five-minute window');
+    throw new Error('زمان قیمت خارج از بازهٔ پنج‌دقیقه‌ای است');
   return { price: positiveDecimal(price), time, unit };
 }
 
 export function parseBinance(payload, now) {
-  if (!Array.isArray(payload) || payload.length !== 1) throw new Error('Unexpected Binance response');
+  if (!Array.isArray(payload) || payload.length !== 1) throw new Error('پاسخ بایننس نامعتبر است');
   return validateQuote({ ...payload[0], unit: 'USDT' }, ['USDT'], now);
 }
 
 export function parseWallex(payload, now) {
   const trades = payload?.result?.latestTrades;
   if (payload?.success !== true || !Array.isArray(trades) || !trades.length)
-    throw new Error('Unexpected Wallex response');
+    throw new Error('پاسخ والکس نامعتبر است');
   const trade = trades[0];
-  if (trade?.symbol !== 'XAUTTMN') throw new Error('Unexpected Wallex symbol');
+  if (trade?.symbol !== 'XAUTTMN') throw new Error('نماد والکس نامعتبر است');
   return validateQuote({ price: trade.price, time: utcTime(trade.timestamp), unit: 'IRT' }, ['IRT'], now);
 }
 
 export function calculate(local, global, now) {
   const a = validateQuote(local, ['IRT', 'IRR'], now);
   const b = validateQuote(global, ['USDT'], now);
-  if (Math.abs(a.time - b.time) > WINDOW) throw new Error('Quote timestamps are too far apart');
+  if (Math.abs(a.time - b.time) > WINDOW) throw new Error('اختلاف زمان قیمت‌ها بیش از حد مجاز است');
   const localIrt = a.unit === 'IRR' ? a.price / 10 : a.price;
   const rate = localIrt / b.price;
-  if (!Number.isFinite(rate) || rate <= 0) throw new Error('Invalid implied rate');
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error('نرخ ضمنی نامعتبر است');
   return { localIrt, rate };
 }

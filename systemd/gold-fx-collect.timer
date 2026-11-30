@@ -1,5 +1,5 @@
 [Unit]
-Description=Collect Gold FX prices every five minutes
+Description=ثبت قیمت‌ها هر پنج دقیقه
 
 [Timer]
 OnCalendar=*-*-* *:00/5:00 UTC

@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS manual_quotes (
 );
 CREATE TABLE IF NOT EXISTS additional_rates (
  slot_ms INTEGER NOT NULL,
- series TEXT NOT NULL CHECK(series IN ('usdt_direct','eth_implied')),
+ series TEXT NOT NULL CHECK(series IN ('usdt_direct','eth_implied','btc_implied')),
  collected_ms INTEGER NOT NULL, local_ms INTEGER NOT NULL, global_ms INTEGER,
  local_price REAL NOT NULL CHECK(local_price>0),
  global_price REAL CHECK(global_price>0), rate REAL NOT NULL CHECK(rate>0),

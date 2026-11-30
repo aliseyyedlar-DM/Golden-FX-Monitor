@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Gold FX Monitor",
-  "short_name": "Gold FX",
+  "name": "پایش نرخ ضمنی تتر",
+  "short_name": "پایش تتر",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -20,5 +20,7 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "lang": "fa",
+  "dir": "rtl"
 }

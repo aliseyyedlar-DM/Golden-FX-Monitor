@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
-const format = new Intl.NumberFormat('en', {maximumFractionDigits:2});
-const time = new Intl.DateTimeFormat('en-GB', {
+const format = new Intl.NumberFormat('fa-IR', {maximumFractionDigits:2});
+const time = new Intl.DateTimeFormat('fa-IR', {
  timeZone:'Asia/Tehran',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'
 });
 const WINDOW=300000, DAY=86400000;
@@ -11,11 +11,13 @@ $('axis').after(legend);
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'XAUT implied',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
-  {name:'USDT direct · Wallex',color:'#72d8c5',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'نرخ ضمنی تترگلد',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
+  {name:'تتر مستقیم والکس',color:'#72d8c5',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
-  {name:'ETH implied',color:'#b7a0ff',points:extra.filter(p=>p.series==='eth_implied'),
-   latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')}
+  {name:'نرخ ضمنی اتریوم',color:'#b7a0ff',points:extra.filter(p=>p.series==='eth_implied'),
+   latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')},
+  {name:'نرخ ضمنی بیت‌کوین',color:'#ffad72',points:extra.filter(p=>p.series==='btc_implied'),
+   latest:snapshot?.additionalLatest?.find(p=>p.series==='btc_implied')}
  ];
 }
 function renderStatus() {
@@ -30,27 +32,27 @@ function renderStatus() {
   const quote=line.latest;
   if(quote) {
    const observed=Math.min(quote.local_ms,quote.global_ms ?? quote.local_ms);
-   row.append(' · '+format.format(quote.rate)+' toman/USDT · '+time.format(observed)+
-    (unreachable || now-observed>WINDOW ? ' · Last valid estimate' : ''));
-  } else row.append(' · Waiting for valid data');
+   row.append(' · '+format.format(quote.rate)+' تومان برای هر تتر · '+time.format(observed)+
+    (unreachable || now-observed>WINDOW ? ' · آخرین برآورد معتبر' : ''));
+  } else row.append(' · در انتظار دادهٔ معتبر');
   legend.append(row);
  }
  const row=snapshot?.latest;
  const reasons={
-  global_unavailable:'Binance quote unavailable or expired.',
-  local_unavailable:'Wallex and fresh manual quote unavailable.',
-  quotes_invalid:'Quote validation failed.'
+  global_unavailable:'قیمت بایننس در دسترس نیست یا منقضی شده است.',
+  local_unavailable:'قیمت معتبر والکس یا ورودی دستی تازه موجود نیست.',
+  quotes_invalid:'اعتبارسنجی قیمت‌ها ناموفق بود.'
  };
  const reason=reasons[snapshot?.collector?.status] ?? '';
  if(!row) {
-  $('status').textContent=unreachable ? 'Dashboard unavailable. Reconnecting…' :
-   reason || 'Waiting for the first valid sample.';
+  $('status').textContent=unreachable ? 'ارتباط با داشبورد برقرار نیست؛ تلاش دوباره…' :
+   reason || 'در انتظار اولین نمونهٔ معتبر.';
   return;
  }
  const expired=now-Math.min(row.local_ms,row.global_ms)>WINDOW;
- const label=expired || unreachable || reason ? 'Last valid estimate' : 'Collected';
+ const label=expired || unreachable || reason ? 'آخرین برآورد معتبر' : 'ثبت‌شده';
  $('status').textContent=[label+' · '+time.format(row.collected_ms),
-  unreachable ? 'Connection unavailable.' : reason].filter(Boolean).join(' · ');
+  unreachable ? 'ارتباط برقرار نیست.' : reason].filter(Boolean).join(' · ');
 }
 function draw() {
  const all=lines();
@@ -75,8 +77,8 @@ function draw() {
   left+(p.slot_ms-(snapshot.now-DAY))/DAY*plotWidth,
   10+(hi-p.rate)/(hi-lo)*(height-20)
  ];
- canvas.setAttribute('aria-label','24-hour rates in toman per USDT. '+
-  all.map(line=>line.name+': '+line.points.length+' samples').join('. '));
+ canvas.setAttribute('aria-label','نرخ‌های ۲۴ ساعت گذشته به تومان برای هر تتر. '+
+  all.map(line=>line.name+': '+format.format(line.points.length)+' نمونه').join('. '));
  for(const fraction of [0,.5,1]) {
   const y=10+fraction*(height-20);
   ctx.fillStyle='#b8c4b7';ctx.fillText(format.format(hi-fraction*(hi-lo)),0,y+4);
@@ -101,15 +103,15 @@ function draw() {
 async function refresh() {
  try {
   const response=await fetch('/api/dashboard',{cache:'no-store',signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error('Dashboard unavailable');
+  if(!response.ok)throw new Error('داشبورد در دسترس نیست');
   snapshot=await response.json();receivedAt=performance.now();unreachable=false;
   const row=snapshot.latest;
   $('rate').textContent=row ? format.format(row.rate) : '—';
   $('local').textContent=row ? format.format(row.local_irt) : '—';
   $('global').textContent=row ? format.format(row.global_usdt) : '—';
   $('local-meta').textContent=row ?
-   (row.local_source==='manual' ? 'Manual quote' : 'Wallex')+' · '+time.format(row.local_ms) : '';
-  $('global-meta').textContent=row ? 'Binance · '+time.format(row.global_ms) : '';
+   (row.local_source==='manual' ? 'ورودی دستی' : 'والکس')+' · '+time.format(row.local_ms) : '';
+  $('global-meta').textContent=row ? 'بایننس · '+time.format(row.global_ms) : '';
   draw();
  } catch {unreachable=true;}
  renderStatus();

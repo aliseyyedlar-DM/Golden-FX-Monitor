@@ -1,5 +1,5 @@
 [Unit]
-Description=Gold FX dashboard
+Description=داشبورد پایش نرخ تتر
 After=network.target
 
 [Service]

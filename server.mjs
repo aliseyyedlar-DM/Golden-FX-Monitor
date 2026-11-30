@@ -29,13 +29,13 @@ const server = http.createServer(async (request,response) => {
    return;
   }
   const asset=assets[path];
-  if(!asset) {response.writeHead(404);response.end('Not found');return;}
+  if(!asset) {response.writeHead(404);response.end('صفحه پیدا نشد');return;}
   const body=await readFile(new URL('./public/'+asset[0],import.meta.url));
   response.writeHead(200,{'Content-Type':asset[1]});response.end(body);
  } catch(error) {
   console.error(error.message);
   response.writeHead(503,{'Content-Type':'application/json'});
-  response.end(JSON.stringify({error:'Dashboard unavailable'}));
+  response.end(JSON.stringify({error:'داشبورد در دسترس نیست'}));
  }
 });
-server.listen(3080,'127.0.0.1',()=>console.log('Gold FX listening on loopback port 3080'));
+server.listen(3080,'127.0.0.1',()=>console.log('داشبورد روی پورت داخلی ۳۰۸۰ آماده است'));

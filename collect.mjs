@@ -11,7 +11,9 @@ const responses = await Promise.allSettled([
   get(BINANCE), get(WALLEX),
   get('https://api.wallex.ir/v1/trades?symbol=USDTTMN'),
   get('https://api.wallex.ir/v1/trades?symbol=ETHTMN'),
-  get('https://data-api.binance.vision/api/v3/trades?symbol=ETHUSDT&limit=1')
+  get('https://data-api.binance.vision/api/v3/trades?symbol=ETHUSDT&limit=1'),
+  get('https://api.wallex.ir/v1/trades?symbol=BTCTMN'),
+  get('https://data-api.binance.vision/api/v3/trades?symbol=BTCUSDT&limit=1')
 ]);
 function result(index) {
   const response = responses[index];
@@ -21,7 +23,7 @@ function result(index) {
 function localTrade(index, symbol) {
   const payload = result(index);
   const trade = payload?.result?.latestTrades?.[0];
-  if (payload?.success !== true || trade?.symbol !== symbol) throw new Error('Unexpected Wallex symbol');
+  if (payload?.success !== true || trade?.symbol !== symbol) throw new Error('نماد بازار والکس نامعتبر است');
   return validateQuote({ price: trade.price, time: utcTime(trade.timestamp), unit: 'IRT' }, ['IRT'], Date.now());
 }
 
@@ -32,13 +34,13 @@ try {
   global = parseBinance(result(0), Date.now());
 } catch (error) {
   status = 'global_unavailable';
-  console.error('Binance XAUT:', error.message);
+  console.error('تترگلد بایننس', error.message);
 }
 if (global) {
   try {
     local = parseWallex(result(1), Date.now());
   } catch (error) {
-    console.error('Wallex XAUT:', error.message);
+    console.error('تترگلد والکس', error.message);
     source = 'manual';
     const now = Date.now();
     const manual = query(`SELECT price, observed_ms AS time, unit FROM manual_quotes
@@ -82,3 +84,12 @@ try {
   const { rate } = calculate(eth, globalEth, Date.now());
   save('eth_implied', eth, globalEth, rate);
 } catch (error) { console.error('eth_implied:', error.message); }
+
+try {
+  const btc = localTrade(5, 'BTCTMN');
+  const globalBtc = parseBinance(result(6), Date.now());
+  const { rate } = calculate(btc, globalBtc, Date.now());
+  save('btc_implied', btc, globalBtc, rate);
+} catch (error) {
+  console.error('نرخ ضمنی بیت‌کوین', error.message);
+}
