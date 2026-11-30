@@ -17,16 +17,16 @@ let chartState;
 let hoveredSlot;
 const legend=document.createElement('div');
 legend.style.cssText='display:grid;gap:10px;margin-top:18px;font-size:14px';
-$('axis').after(legend);
+$('status').after(legend);
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'قیمت مستقیم تتر',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'قیمت رسمی تتر',symbol:'USDT/IRT',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
-  {name:'نرخ ضمنی تترگلد',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
-  {name:'نرخ ضمنی اتریوم',color:'#b7a0ff',points:extra.filter(p=>p.series==='eth_implied'),
+  {name:'قیمت تخمینی تتر بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
+  {name:'قیمت تخمینی تتر بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#b7a0ff',points:extra.filter(p=>p.series==='eth_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')},
-  {name:'نرخ ضمنی بیت‌کوین',color:'#ffad72',points:extra.filter(p=>p.series==='btc_implied'),
+  {name:'قیمت تخمینی تتر بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#ffad72',points:extra.filter(p=>p.series==='btc_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='btc_implied')}
  ];
 }
@@ -38,14 +38,23 @@ function renderStatus() {
   const row=document.createElement('div');
   const label=document.createElement('span');
   label.style.color=line.color;
-  label.textContent='● '+line.name;
+  label.textContent = '● ' + line.name + ' ';
+  const symbol = document.createElement('bdi');
+  symbol.dir = 'ltr';
+  symbol.textContent = line.symbol;
+  label.append(symbol);
   row.append(label);
-  const quote=line.latest;
-  if(quote) {
-   const observed=Math.min(quote.local_ms,quote.global_ms ?? quote.local_ms);
-   row.append(' · '+format.format(quote.rate)+' تومان برای هر تتر · '+time.format(observed)+
-    (unreachable || now-observed>FRESHNESS ? ' · آخرین برآورد معتبر' : ''));
-  } else row.append(' · در انتظار دادهٔ معتبر');
+  const quote = line.latest;
+  if (quote) {
+   const observed = Math.min(quote.local_ms, quote.global_ms ?? quote.local_ms);
+   row.append(' برابر با ' + format.format(quote.rate) + ' تومان');
+   row.title = 'زمان قیمت: ' + time.format(observed);
+   if (unreachable || now - observed > FRESHNESS) {
+    row.append(' · آخرین قیمت معتبر');
+   }
+  } else {
+   row.append(' · در انتظار دادهٔ معتبر');
+  }
   legend.append(row);
  }
 
