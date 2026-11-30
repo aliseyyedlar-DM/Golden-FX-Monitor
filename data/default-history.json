@@ -1,0 +1,92 @@
+{
+  "project": "Golden-FX-Monitor",
+  "exported_at": "2026-11-30T10:36:03.767Z",
+  "unit": "toman_per_usdt",
+  "timestamp_unit": "unix_milliseconds",
+  "now": 1796034960263,
+  "range": "day",
+  "duration": 86400000,
+  "latest": {
+    "slot_ms": 1796034600000,
+    "collected_ms": 1796034603403,
+    "local_ms": 1796034594000,
+    "global_ms": 1796034597056,
+    "local_irt": 1092953749,
+    "global_usdt": 3644.8,
+    "rate": 299866.5904850746,
+    "local_source": "wallex"
+  },
+  "history": [
+    {
+      "slot_ms": 1796029200000,
+      "rate": 300043.9183662266
+    },
+    {
+      "slot_ms": 1796032800000,
+      "rate": 299866.5904850746
+    }
+  ],
+  "collector": {
+    "attempted_ms": 1796034603403,
+    "status": "ok"
+  },
+  "additionalHistory": [
+    {
+      "slot_ms": 1796029200000,
+      "series": "eth_implied",
+      "rate": 302659.3310509892
+    },
+    {
+      "slot_ms": 1796029200000,
+      "series": "usdt_direct",
+      "rate": 299460
+    },
+    {
+      "slot_ms": 1796032800000,
+      "series": "btc_implied",
+      "rate": 300201.62595669413
+    },
+    {
+      "slot_ms": 1796032800000,
+      "series": "eth_implied",
+      "rate": 300387.8646644576
+    },
+    {
+      "slot_ms": 1796032800000,
+      "series": "usdt_direct",
+      "rate": 299000
+    }
+  ],
+  "additionalLatest": [
+    {
+      "slot_ms": 1796034600000,
+      "series": "usdt_direct",
+      "collected_ms": 1796034603422,
+      "local_ms": 1796034600000,
+      "global_ms": null,
+      "local_price": 299000,
+      "global_price": null,
+      "rate": 299000
+    },
+    {
+      "slot_ms": 1796034600000,
+      "series": "eth_implied",
+      "collected_ms": 1796034603436,
+      "local_ms": 1796034461000,
+      "global_ms": 1796034601372,
+      "local_price": 499493953,
+      "global_price": 1662.83,
+      "rate": 300387.8646644576
+    },
+    {
+      "slot_ms": 1796034600000,
+      "series": "btc_implied",
+      "collected_ms": 1796034603451,
+      "local_ms": 1796034602000,
+      "global_ms": 1796034601345,
+      "local_price": 17905676081,
+      "global_price": 59645.5,
+      "rate": 300201.62595669413
+    }
+  ]
+}
