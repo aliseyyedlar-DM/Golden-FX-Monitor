@@ -3,8 +3,15 @@ const format = new Intl.NumberFormat('fa-IR', {maximumFractionDigits:0});
 const time = new Intl.DateTimeFormat('fa-IR', {
  timeZone:'Asia/Tehran',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'
 });
-const WINDOW = 300000;
-let rangeHours = 24;
+const HOUR = 3600000;
+const FRESHNESS = HOUR + 300000;
+const ranges = {day: 'روزانه', week: 'هفتگی', month: 'ماهانه', year: 'سالانه'};
+const axisTime = new Intl.DateTimeFormat('fa-IR', {
+ timeZone: 'Asia/Tehran', year: 'numeric', month: 'short', day: 'numeric',
+ hour: '2-digit', minute: '2-digit'
+});
+let selectedRange = 'day';
+let requestId = 0;
 let snapshot, receivedAt=0, unreachable=false;
 const legend=document.createElement('div');
 legend.style.cssText='display:grid;gap:10px;margin-top:18px;font-size:14px';
@@ -34,7 +41,7 @@ function renderStatus() {
   if(quote) {
    const observed=Math.min(quote.local_ms,quote.global_ms ?? quote.local_ms);
    row.append(' · '+format.format(quote.rate)+' تومان برای هر تتر · '+time.format(observed)+
-    (unreachable || now-observed>WINDOW ? ' · آخرین برآورد معتبر' : ''));
+    (unreachable || now-observed>FRESHNESS ? ' · آخرین برآورد معتبر' : ''));
   } else row.append(' · در انتظار دادهٔ معتبر');
   legend.append(row);
  }
@@ -46,7 +53,7 @@ function renderStatus() {
    : 'در انتظار اولین قیمت معتبر تتر.';
   return;
  }
- const expired = now - direct.local_ms > WINDOW;
+ const expired = now - direct.local_ms > FRESHNESS;
  const label = expired || unreachable ? 'آخرین قیمت معتبر' : 'ثبت‌شده';
  $('status').textContent = label + ' · ' + time.format(direct.local_ms) +
   (unreachable ? ' · ارتباط برقرار نیست.' : '');
@@ -65,16 +72,16 @@ function chartScale(min, max) {
  return {lo, hi, ticks};
 }
 function draw() {
- const duration = rangeHours * 3600000;
+ const duration = snapshot?.duration ?? 86400000;
  const end = snapshot?.now ?? Date.now();
  const all = lines().map(line => ({
   ...line,
   points: line.points.filter(point => point.slot_ms >= end - duration && point.slot_ms <= end)
  }));
- $('history-title').textContent = 'نمودار ' + format.format(rangeHours) + ' ساعت گذشته';
+ $('history-title').textContent = 'نمودار ' + ranges[snapshot?.range ?? selectedRange];
  const axisLabels = $('axis').children;
- axisLabels[0].textContent = format.format(rangeHours) + ' ساعت پیش';
- axisLabels[1].textContent = format.format(rangeHours / 2) + ' ساعت پیش';
+ axisLabels[0].textContent = axisTime.format(end - duration);
+ axisLabels[1].textContent = axisTime.format(end - duration / 2);
  $('empty').textContent = 'در این بازه دادهٔ معتبر ثبت نشده است.';
  const points=all.flatMap(line=>line.points);
  const canvas=$('chart');
@@ -96,7 +103,7 @@ function draw() {
   left+(p.slot_ms-(end-duration))/duration*plotWidth,
   10+(hi-p.rate)/(hi-lo)*(height-20)
  ];
- canvas.setAttribute('aria-label','نرخ‌های ' + format.format(rangeHours) + ' ساعت گذشته به تومان برای هر تتر. '+
+ canvas.setAttribute('aria-label','نرخ‌های بازهٔ ' + ranges[snapshot?.range ?? selectedRange] + ' به تومان برای هر تتر. '+
   all.map(line=>line.name+': '+format.format(line.points.length)+' نمونه').join('. '));
  for(const tick of ticks) {
   const y=10+(hi-tick)/(hi-lo)*(height-20);
@@ -108,7 +115,7 @@ function draw() {
   let previous;
   for(const point of line.points) {
    const [x,y]=position(point);
-   if(previous!=null && point.slot_ms-previous===WINDOW)ctx.lineTo(x,y);
+   if(previous!=null && point.slot_ms-previous===HOUR)ctx.lineTo(x,y);
    else ctx.moveTo(x,y);
    previous=point.slot_ms;
   }
@@ -117,19 +124,27 @@ function draw() {
  }
 }
 async function refresh() {
+ const currentRequest = ++requestId;
  try {
-  const response=await fetch('./api/dashboard',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const response=await fetch('./api/dashboard?range=' + selectedRange,{cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error('داشبورد در دسترس نیست');
-  snapshot=await response.json();receivedAt=performance.now();unreachable=false;
+  const data = await response.json();
+  if (currentRequest !== requestId) return;
+  snapshot = data;
+  receivedAt = performance.now();
+  unreachable = false;
   const direct = snapshot.additionalLatest?.find(point => point.series === 'usdt_direct');
   $('rate').textContent = direct ? format.format(direct.rate) : '—';
   draw();
- } catch {unreachable=true;}
+ } catch {
+  if (currentRequest !== requestId) return;
+  unreachable = true;
+ }
  renderStatus();
 }
 $('time-range').addEventListener('change', event => {
- rangeHours = Number(event.target.value);
- draw();
+ selectedRange = event.target.value;
+ refresh();
 });
 document.fonts?.ready.then(draw);
 refresh();
