@@ -1,8 +1,12 @@
 # Golden-FX-Monitor
 
-![نمای داشبورد Golden-FX-Monitor](docs/images/dashboard.png)
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="نمای داشبورد Golden-FX-Monitor" width="50%">
+</p>
 
-اگر Golden-FX-Monitor برایتان مفید بود، با زدن ⭐ **Star** در بالای صفحه از پروژه حمایت کنید.
+<p align="center" dir="rtl">
+  اگر Golden-FX-Monitor برایتان مفید بود، با زدن ⭐ <strong>Star</strong> در بالای صفحه از پروژه حمایت کنید.
+</p>
 
 داشبورد فارسی برای مقایسهٔ قیمت مستقیم تتر در والکس با نرخ محاسبه‌شده از تترگلد، اتریوم و بیت‌کوین. قیمت‌ها به تومان نمایش داده می‌شوند و هر ساعت به‌روزرسانی می‌شوند. نمودار بازه‌های روزانه، هفتگی، ماهانه و سالانه را دارد.
 
