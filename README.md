@@ -148,3 +148,7 @@ npm test
 
 [تغییرات نسخه‌ها](CHANGELOG.md)
 
+
+## مجوز
+
+کد پروژه با [مجوز MIT](LICENSE) منتشر می‌شود. فونت وزیرمتن با [مجوز OFL](public/fonts/OFL.txt) ارائه شده است.
