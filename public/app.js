@@ -54,6 +54,18 @@ function renderStatus() {
  $('status').textContent=[label+' · '+time.format(row.collected_ms),
   unreachable ? 'ارتباط برقرار نیست.' : reason].filter(Boolean).join(' · ');
 }
+function chartScale(min, max) {
+ const targetStep = Math.max(1, (max - min) / 3);
+ const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+ const fraction = targetStep / magnitude;
+ const multiplier = [1, 2, 5, 10].find(value => value >= fraction);
+ const step = multiplier * magnitude;
+ const lo = Math.max(0, Math.floor(min / step) * step);
+ const hi = Math.max(lo + step, Math.ceil(max / step) * step);
+ const count = Math.round((hi - lo) / step);
+ const ticks = Array.from({length: count + 1}, (_, index) => lo + index * step);
+ return {lo, hi, ticks};
+}
 function draw() {
  const all=lines();
  const points=all.flatMap(line=>line.points);
@@ -68,8 +80,7 @@ function draw() {
  ctx.scale(scale,scale);ctx.font='11px system-ui';
  const min=Math.min(...points.map(p=>p.rate));
  const max=Math.max(...points.map(p=>p.rate));
- const padding=Math.max((max-min)*.12,max*.002);
- const lo=Math.max(0,min-padding), hi=max+padding;
+ const {lo, hi, ticks} = chartScale(min, max);
  const left=Math.max(ctx.measureText(format.format(hi)).width,
   ctx.measureText(format.format(lo)).width)+10;
  const plotWidth=Math.max(1,width-left-5);
@@ -79,9 +90,9 @@ function draw() {
  ];
  canvas.setAttribute('aria-label','نرخ‌های ۲۴ ساعت گذشته به تومان برای هر تتر. '+
   all.map(line=>line.name+': '+format.format(line.points.length)+' نمونه').join('. '));
- for(const fraction of [0,.5,1]) {
-  const y=10+fraction*(height-20);
-  ctx.fillStyle='#b8c4b7';ctx.fillText(format.format(hi-fraction*(hi-lo)),0,y+4);
+ for(const tick of ticks) {
+  const y=10+(hi-tick)/(hi-lo)*(height-20);
+  ctx.fillStyle='#b8c4b7';ctx.fillText(format.format(tick),0,y+4);
   ctx.fillStyle='#344136';ctx.fillRect(left,y,plotWidth,1);
  }
  for(const line of all) {
