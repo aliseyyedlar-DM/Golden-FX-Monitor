@@ -29,6 +29,66 @@
 
 در هر بازهٔ پنج‌دقیقه‌ای، اولین نمونهٔ معتبر هر سری ذخیره می‌شود. دادهٔ نامعتبر شکاف در نمودار ایجاد می‌کند. آخرین قیمت معتبر همراه با زمان و وضعیت انقضا نمایش داده می‌شود. تاریخچهٔ بیت‌کوین از زمان فعال‌سازی آن ثبت می‌شود. رابط، اعداد، تاریخ‌ها و پیام‌ها فارسی و راست‌به‌چپ هستند. نرخ‌های ضمنی، ارزش تتر برحسب تومان را برآورد می‌کنند.
 
+
+## اجرا در GitHub Codespaces
+
+### ساخت محیط و اجرای اولیه
+
+در صفحهٔ ریپازیتوری، گزینهٔ **Code → Codespaces → Create codespace on main** را انتخاب کنید. پس از بازشدن محیط، ترمینال آن را باز کنید. دستورهای زیر را از پوشهٔ اصلی پروژه اجرا کنید.
+
+```bash
+sudo apt-get update && sudo apt-get install -y sqlite3
+node --version
+mkdir -p work
+export GOLD_FX_DB="$PWD/work/history.db"
+sqlite3 -bail "$GOLD_FX_DB" < schema.sql
+node collect.mjs
+node server.mjs
+```
+
+Node.js باید نسخهٔ ۲۰ یا جدیدتر باشد. در تب **PORTS**، پورت **3080** را اضافه کنید و **Open in Browser** را بزنید. دسترسی پورت را روی **Private** نگه دارید. برنامه از آدرس پیش‌نمایشی که Codespaces می‌دهد باز می‌شود. ترمینال اجرای سرور را باز نگه دارید.
+
+### دریافت دوره‌ای قیمت
+
+یک ترمینال دوم در همان محیط و پوشهٔ پروژه باز کنید و اجرا کنید.
+
+```bash
+export GOLD_FX_DB="$PWD/work/history.db"
+while true; do
+  node collect.mjs
+  sleep 300
+done
+```
+
+این حلقه پس از هر اجرا پنج دقیقه صبر می‌کند. برای پایان آن Ctrl+C بزنید. حلقه و وب‌سرور فقط هنگام اجرای Codespace فعال هستند. دسترسی صرافی‌ها از شبکهٔ Codespaces ممکن است محدود باشد؛ دریافت قیمت و زمان معتبر در خروجی جمع‌آورنده را بررسی کنید. قیمت‌های ردشده در نمودار شکاف ایجاد می‌کنند.
+
+### حفظ تاریخچه و شروع دوباره
+
+تاریخچه در فایل **work/history.db** داخل پوشهٔ پروژه ذخیره می‌شود. فایل‌های پروژه در مسیر /workspaces با توقف و شروع دوبارهٔ همان Codespace و بازسازی محیط حفظ می‌شوند. حذف Codespace، فایل پایگاه دادهٔ آن را هم حذف می‌کند. ساخت Codespace جدید، پایگاه دادهٔ جداگانه می‌سازد. هنگام توقف محیط، جمع‌آوری هم متوقف می‌شود و بازه‌های ازدست‌رفته بعداً بازسازی نمی‌شوند.
+
+پس از بازکردن مجدد همان Codespace، در ترمینال پوشهٔ پروژه اجرا کنید.
+
+```bash
+export GOLD_FX_DB="$PWD/work/history.db"
+node server.mjs
+```
+
+حلقهٔ جمع‌آوری را هم در ترمینال دوم دوباره اجرا کنید. متغیر GOLD_FX_DB باید در هر دو ترمینال تنظیم شود. نمودار فقط ۲۴ ساعت اخیر را نشان می‌دهد؛ ردیف‌های قدیمی در پایگاه داده باقی می‌مانند.
+
+### پشتیبان‌گیری و دانلود
+
+از پوشهٔ اصلی پروژه اجرا کنید.
+
+```bash
+sqlite3 work/history.db ".backup 'work/history-backup.db'"
+```
+
+سپس در فهرست فایل‌های Codespaces روی **work/history-backup.db** راست‌کلیک کنید و **Download** را بزنید. پوشهٔ work و فایل‌های پایگاه داده در gitignore قرار دارند و وارد ریپازیتوری نمی‌شوند.
+
+این دستورها با ساختار فعلی پروژه تطبیق داده شده‌اند. اجرای کامل این نسخه داخل Codespaces هنوز بررسی عملی نشده است.
+
+[ساخت Codespace](https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-for-a-repository) · [بازکردن پورت](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace) · [ماندگاری فایل‌ها](https://docs.github.com/en/codespaces/developing-in-a-codespace/persisting-environment-variables-and-temporary-files)
+
 ## نصب روی Debian 13
 
 دستورهای این بخش را در ترمینال VPS با دسترسی root اجرا کنید. Node.js 20 یا جدیدتر و ابزار sqlite3 لازم است.
