@@ -1,0 +1,44 @@
+import { readFile } from 'node:fs/promises';
+
+const initial = JSON.parse(await readFile(
+  new URL('./data/default-history.json', import.meta.url), 'utf8'
+));
+const HOUR = 3600000;
+
+export function withInitialHistory(data) {
+  const start = data.now - data.duration;
+  function mergeHistory(initialRows, currentRows, additional) {
+    const rows = new Map();
+    for (const row of [...initialRows, ...currentRows]) {
+      const slot = Math.floor(row.slot_ms / HOUR) * HOUR;
+      if (slot < start || slot > data.now) continue;
+      const key = additional ? slot + ':' + row.series : slot;
+      rows.set(key, { ...row, slot_ms: slot });
+    }
+    return [...rows.values()].sort((a, b) =>
+      a.slot_ms - b.slot_ms || (a.series ?? '').localeCompare(b.series ?? '')
+    );
+  }
+  const latestBySeries = new Map();
+  for (const row of [...initial.additionalLatest, ...data.additionalLatest]) {
+    latestBySeries.set(row.series, row);
+  }
+  const initialGold = [
+    ...initial.history,
+    {slot_ms: initial.latest.slot_ms, rate: initial.latest.rate}
+  ];
+  const initialAdditional = [
+    ...initial.additionalHistory,
+    ...initial.additionalLatest.map(row => ({
+      slot_ms: row.slot_ms, series: row.series, rate: row.rate
+    }))
+  ];
+  return {
+    ...data,
+    latest: data.latest ?? initial.latest,
+    history: mergeHistory(initialGold, data.history, false),
+    additionalHistory: mergeHistory(initialAdditional, data.additionalHistory, true),
+    additionalLatest: [...latestBySeries.values()],
+    initial_data_exported_at: initial.exported_at
+  };
+}
