@@ -113,7 +113,7 @@ function draw() {
 }
 async function refresh() {
  try {
-  const response=await fetch('/api/dashboard',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const response=await fetch('./api/dashboard',{cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error('داشبورد در دسترس نیست');
   snapshot=await response.json();receivedAt=performance.now();unreachable=false;
   const row=snapshot.latest;
@@ -132,4 +132,4 @@ setInterval(refresh,60000);
 setInterval(renderStatus,10000);
 window.addEventListener('resize',draw);
 window.addEventListener('online',refresh);
-navigator.serviceWorker?.register('/sw.js').catch(console.warn);
+navigator.serviceWorker?.register('./sw.js').catch(console.warn);
