@@ -20,22 +20,22 @@
   </section>
   <section class="card" aria-labelledby="history-title">
     <div class="chart-header">
-      <h2 id="history-title">نمودار ۲۴ ساعت گذشته</h2>
+      <h2 id="history-title">نمودار روزانه</h2>
       <label class="range-control" for="time-range">
         بازهٔ زمانی
         <select id="time-range">
-          <option value="1">۱ ساعت</option>
-          <option value="6">۶ ساعت</option>
-          <option value="12">۱۲ ساعت</option>
-          <option value="24" selected>۲۴ ساعت</option>
+          <option value="day" selected>روزانه</option>
+          <option value="week">هفتگی</option>
+          <option value="month">ماهانه</option>
+          <option value="year">سالانه</option>
         </select>
       </label>
     </div>
     <p id="empty" hidden>در این بازه دادهٔ معتبر ثبت نشده است.</p>
-    <canvas id="chart" hidden role="img" aria-label="نمودار ۲۴ساعتهٔ نرخ تتر"></canvas>
+    <canvas id="chart" hidden role="img" aria-label="نمودار نرخ تتر"></canvas>
     <div id="axis" hidden><span>۲۴ ساعت پیش</span><span>۱۲ ساعت پیش</span><span>اکنون</span></div>
   </section>
-  <footer>ثبت هر ۵ دقیقه · زمان‌ها به وقت تهران</footer>
+  <footer>ثبت هر ساعت · زمان‌ها به وقت تهران</footer>
 </main>
 </body>
 </html>
