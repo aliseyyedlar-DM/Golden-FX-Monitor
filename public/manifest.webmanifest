@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "پایش نرخ ضمنی تتر",
-  "short_name": "پایش تتر",
+  "name": "Golden-FX-Monitor",
+  "short_name": "Golden-FX-Monitor",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
