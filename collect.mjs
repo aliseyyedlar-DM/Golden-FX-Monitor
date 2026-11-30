@@ -6,7 +6,8 @@ async function get(url) {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
-const slot = Math.floor(Date.now() / WINDOW) * WINDOW;
+const HOUR = 3600000;
+const slot = Math.floor(Date.now() / HOUR) * HOUR;
 const responses = await Promise.allSettled([
   get(BINANCE), get(WALLEX),
   get('https://api.wallex.ir/v1/trades?symbol=USDTTMN'),
