@@ -29,6 +29,7 @@ function lines() {
  ];
 }
 function renderStatus() {
+ $('export-json').disabled = !snapshot || snapshot.range !== selectedRange;
  const now=snapshot ? snapshot.now+performance.now()-receivedAt : 0;
  legend.replaceChildren();
  for(const line of lines()) {
@@ -142,8 +143,40 @@ async function refresh() {
  }
  renderStatus();
 }
+$('export-json').addEventListener('click', () => {
+ if (!snapshot || snapshot.range !== selectedRange) return;
+ const link = document.createElement('a');
+ let downloadUrl;
+ try {
+  const exportedAt = new Date().toISOString();
+  const payload = {
+   project: 'Golden-FX-Monitor',
+   exported_at: exportedAt,
+   unit: 'toman_per_usdt',
+   timestamp_unit: 'unix_milliseconds',
+   ...snapshot
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+   type: 'application/json;charset=utf-8'
+  });
+  downloadUrl = URL.createObjectURL(blob);
+  link.href = downloadUrl;
+  link.download = 'Golden-FX-Monitor-' + snapshot.range + '-' +
+   exportedAt.replace(/[:.]/g, '-') + '.json';
+  document.body.append(link);
+  link.click();
+  $('export-status').textContent = 'فایل خروجی آمادهٔ دانلود شد.';
+ } catch {
+  $('export-status').textContent = 'ساخت فایل خروجی ناموفق بود؛ دوباره تلاش کنید.';
+ } finally {
+  link.remove();
+  if (downloadUrl) setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+ }
+});
 $('time-range').addEventListener('change', event => {
  selectedRange = event.target.value;
+ $('export-json').disabled = true;
+ $('export-status').textContent = '';
  refresh();
 });
 document.fonts?.ready.then(draw);
