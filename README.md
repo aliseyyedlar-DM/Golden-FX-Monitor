@@ -1,4 +1,4 @@
-# پایش نرخ تتر
+# Golden-FX-Monitor
 
 داشبورد فارسی برای مقایسهٔ قیمت مستقیم تتر در والکس با نرخ محاسبه‌شده از تترگلد، اتریوم و بیت‌کوین. قیمت‌ها به تومان نمایش داده می‌شوند و هر ۵ دقیقه به‌روزرسانی می‌شوند. نمودار بازه‌های ۱، ۶، ۱۲ و ۲۴ ساعت را دارد.
 
@@ -74,7 +74,7 @@ ssh -p YOUR_PORT -N -L 3080:127.0.0.1:3080 root@YOUR_IP
 
 ### ۳. به‌روزرسانی با حفظ تاریخچه
 
-در ترمینال VPS اجرا کنید. پیش از تغییر، یک نسخهٔ پشتیبان با تاریخ و ساعت ساخته می‌شود.
+با SSH به VPS وصل شوید و بلوک زیر را در ترمینال سرور اجرا کنید. قیمت‌های قبلی حفظ می‌شوند و پیش از تغییر، یک نسخهٔ پشتیبان با تاریخ و ساعت ساخته می‌شود.
 
 ```bash
 (
@@ -84,11 +84,13 @@ backup="/var/lib/gold-fx/history-$(date +%Y%m%d-%H%M%S).db"
 runuser -u goldfx -- sqlite3 /var/lib/gold-fx/history.db ".backup '$backup'"
 git -C /opt/gold-fx pull --ff-only
 runuser -u goldfx -- sqlite3 -bail /var/lib/gold-fx/history.db < /opt/gold-fx/migrations/0002_btc.sql
+install -m 644 /opt/gold-fx/systemd/gold-fx-* /etc/systemd/system/
+systemctl daemon-reload
 systemctl start gold-fx-web.service gold-fx-collect.timer
 )
 ```
 
-سپس صفحه را با **Ctrl + F5** تازه کنید. این روش برای نسخه‌هایی است که از همین ریپازیتوری نصب شده‌اند.
+پس از پایان، صفحهٔ داشبورد را با **Ctrl + F5** تازه کنید. این روش برای نصب‌هایی است که با دستور git clone انجام شده‌اند. اگر پیغام خطا دیدید، مراحل بعد را اجرا نکنید و متن خطا را بررسی کنید.
 
 ## اگر صفحه یا قیمت‌ها نمایش داده نشد
 
