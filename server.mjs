@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { query } from './db.mjs';
+import { withInitialHistory } from './initial-history.mjs';
 const assets = {
  '/fonts/Vazirmatn-Regular.ttf':['fonts/Vazirmatn-Regular.ttf','font/ttf'],
  '/fonts/Vazirmatn-Bold.ttf':['fonts/Vazirmatn-Bold.ttf','font/ttf'],
@@ -47,7 +48,7 @@ const server = http.createServer(async (request,response) => {
     ORDER BY slot_ms, a.series;`);
    const additionalLatest = query('SELECT a.* FROM additional_rates a WHERE a.slot_ms=(SELECT MAX(b.slot_ms) FROM additional_rates b WHERE b.series=a.series);');
    response.writeHead(200,{'Content-Type':'application/json'});
-   response.end(JSON.stringify({now,range,duration,latest,history,collector,additionalHistory,additionalLatest}));
+   response.end(JSON.stringify(withInitialHistory({now,range,duration,latest,history,collector,additionalHistory,additionalLatest})));
    return;
   }
   const asset=assets[path];
