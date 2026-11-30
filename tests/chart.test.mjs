@@ -1,0 +1,74 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+test('BTC single sample, four-rate tooltip and keyboard navigation', async () => {
+const now=Date.now(), hour=3600000, slot=Math.floor(now/hour)*hour;
+const nodes=new Map(), strokes=[];
+const ctx={
+ path:[], scale(){}, measureText(){return {width:65}}, fillText(){},fillRect(){},
+ beginPath(){this.path=[]},moveTo(x,y){this.path.push([x,y])},
+ lineTo(x,y){this.path.push([x,y])},
+ stroke(){strokes.push({color:this.strokeStyle,path:[...this.path]})}
+};
+function element() {
+ return {
+  style:{},children:[],hidden:false,textContent:'',
+  after(){},append(...children){this.children.push(...children)},
+  replaceChildren(){this.children=[]},setAttribute(){},
+  addEventListener(type,callback){this[type]=callback},
+  getBoundingClientRect(){return {left:0,width:640,height:210}},
+  getContext(){return ctx}
+ };
+}
+const document={
+ getElementById(id){
+  if(!nodes.has(id)) {
+   const node=element();
+   if(id==='axis')node.children=[element(),element(),element()];
+   nodes.set(id,node);
+  }
+  return nodes.get(id);
+ },
+ createElement:element
+};
+const history=[{slot_ms:slot-hour,rate:300000},{slot_ms:slot,rate:300100}];
+const latest={slot_ms:slot,rate:300100,local_ms:now,global_ms:now,collected_ms:now};
+const fixture={
+ now,range:'day',duration:86400000,latest,history,
+ additionalHistory:[
+  ...history.map(p=>({...p,series:'usdt_direct'})),
+  ...history.map(p=>({...p,series:'eth_implied',rate:p.rate+100})),
+  {slot_ms:slot,series:'btc_implied',rate:302000,data_origin:'initial'}
+ ],
+ additionalLatest:['usdt_direct','eth_implied','btc_implied'].map(series=>({...latest,series,data_origin:series==='btc_implied'?'initial':'database'}))
+};
+const context={
+ document,Intl,Date,performance,devicePixelRatio:1,console,AbortSignal,
+ navigator:{},setInterval(){},window:{addEventListener(){}},
+ fetch:async()=>({ok:true,json:async()=>fixture})
+};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('public/app.js','utf8'),context);
+await new Promise(resolve=>setImmediate(resolve));
+assert.ok(strokes.some(s=>s.color==='#ffad72' && s.path.length===2 && s.path[0][0]!==s.path[1][0]),'isolated BTC visible as short line');
+vm.runInContext('showChartHover('+slot+')',context);
+let tooltip=nodes.get('chart-tooltip');
+assert.equal(tooltip.hidden,false);
+assert.equal(nodes.get('initial-data-note').hidden,false);
+assert.equal(tooltip.children.length,5);
+assert.equal(tooltip.children[4].children[0].textContent,'قیمت تخمینی تتر بر اساس بیت کوین');
+assert.equal(tooltip.children[4].children[1].textContent,new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(302000)+' · اولیه');
+vm.runInContext('showChartHover('+(slot-hour)+')',context);
+assert.equal(tooltip.children[4].children[1].textContent,'داده ثبت نشده');
+const chart=nodes.get('chart');
+chart.keydown({key:'ArrowRight',preventDefault(){}});
+assert.equal(vm.runInContext('hoveredSlot',context),slot);
+chart.pointerleave();
+assert.equal(nodes.get('chart-tooltip').hidden,true);
+assert.equal(nodes.get('chart-cursor').hidden,true);
+console.log('PASS: isolated BTC line, tooltip with four series, missing-hour handling, keyboard navigation and pointer cleanup.');
+
+
+});
+

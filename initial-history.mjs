@@ -9,7 +9,10 @@ export function withInitialHistory(data) {
   const start = data.now - data.duration;
   function mergeHistory(initialRows, currentRows, additional) {
     const rows = new Map();
-    for (const row of [...initialRows, ...currentRows]) {
+    for (const row of [
+      ...initialRows.map(row => ({...row, data_origin: 'initial'})),
+      ...currentRows.map(row => ({...row, data_origin: 'database'}))
+    ]) {
       const slot = Math.floor(row.slot_ms / HOUR) * HOUR;
       if (slot < start || slot > data.now) continue;
       const key = additional ? slot + ':' + row.series : slot;
@@ -20,7 +23,10 @@ export function withInitialHistory(data) {
     );
   }
   const latestBySeries = new Map();
-  for (const row of [...initial.additionalLatest, ...data.additionalLatest]) {
+  for (const row of [
+    ...initial.additionalLatest.map(row => ({...row, data_origin: 'initial'})),
+    ...data.additionalLatest.map(row => ({...row, data_origin: 'database'}))
+  ]) {
     latestBySeries.set(row.series, row);
   }
   const initialGold = [
@@ -35,7 +41,7 @@ export function withInitialHistory(data) {
   ];
   return {
     ...data,
-    latest: data.latest ?? initial.latest,
+    latest: data.latest ? {...data.latest, data_origin: 'database'} : {...initial.latest, data_origin: 'initial'},
     history: mergeHistory(initialGold, data.history, false),
     additionalHistory: mergeHistory(initialAdditional, data.additionalHistory, true),
     additionalLatest: [...latestBySeries.values()],

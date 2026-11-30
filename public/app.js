@@ -21,7 +21,7 @@ $('status').after(legend);
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'قیمت رسمی تتر',symbol:'USDT/IRT',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
   {name:'قیمت تخمینی تتر بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
   {name:'قیمت تخمینی تتر بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#b7a0ff',points:extra.filter(p=>p.series==='eth_implied'),
@@ -33,6 +33,12 @@ function lines() {
 function renderStatus() {
  $('export-json').disabled = !snapshot || snapshot.range !== selectedRange;
  const now=snapshot ? snapshot.now+performance.now()-receivedAt : 0;
+ const initialVisible = [
+  ...(snapshot?.history ?? []),
+  ...(snapshot?.additionalHistory ?? []),
+  ...lines().map(line => line.latest).filter(Boolean)
+ ].some(row => row.data_origin === 'initial');
+ $('initial-data-note').hidden = !initialVisible;
  legend.replaceChildren();
  for(const line of lines()) {
   const row=document.createElement('div');
@@ -49,6 +55,7 @@ function renderStatus() {
    const observed = Math.min(quote.local_ms, quote.global_ms ?? quote.local_ms);
    row.append(' برابر با ' + format.format(quote.rate) + ' تومان');
    row.title = 'زمان قیمت: ' + time.format(observed);
+   if (quote.data_origin === 'initial') row.append(' · تاریخچهٔ اولیه');
    if (unreachable || now - observed > FRESHNESS) {
     row.append(' · آخرین قیمت معتبر');
    }
@@ -66,7 +73,8 @@ function renderStatus() {
   return;
  }
  const expired = now - direct.local_ms > FRESHNESS;
- const label = expired || unreachable ? 'آخرین قیمت معتبر' : 'ثبت‌شده';
+ const label = direct.data_origin === 'initial' ? 'تاریخچهٔ اولیه' :
+  expired || unreachable ? 'آخرین قیمت معتبر' : 'ثبت‌شده';
  $('status').textContent = label + ' · ' + time.format(direct.local_ms) +
   (unreachable ? ' · ارتباط برقرار نیست.' : '');
 
@@ -130,7 +138,8 @@ function draw() {
   series: all.map(line => ({
    name: line.name,
    color: line.color,
-   values: new Map(line.points.map(point => [point.slot_ms, point.rate]))
+   values: new Map(line.points.map(point => [point.slot_ms, point.rate])),
+   origins: new Map(line.points.map(point => [point.slot_ms, point.data_origin]))
   }))
  };
  for(const line of [...all].reverse()) {
@@ -189,6 +198,7 @@ function showChartHover(slot) {
   const value = document.createElement('span');
   const rate = line.values.get(slot);
   value.textContent = rate === undefined ? 'داده ثبت نشده' : format.format(rate);
+  if (line.origins.get(slot) === 'initial') value.textContent += ' · اولیه';
   row.append(label, value);
   tooltip.append(row);
  }
