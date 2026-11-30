@@ -18,16 +18,36 @@ const server = http.createServer(async (request,response) => {
   response.writeHead(405,{Allow:'GET'}); response.end(); return;
  }
  try {
-  const path = new URL(request.url,'http://localhost').pathname;
+  const url = new URL(request.url,'http://localhost');
+  const path = url.pathname;
   if(path === '/api/dashboard') {
+   const ranges = { day: 1, week: 7, month: 30, year: 365 };
+   const range = url.searchParams.get('range') || 'day';
+   if (!Object.hasOwn(ranges, range)) {
+    response.writeHead(400, {'Content-Type': 'application/json'});
+    response.end(JSON.stringify({error: 'بازهٔ زمانی نامعتبر است'}));
+    return;
+   }
    const now = Date.now();
+   const duration = ranges[range] * 86400000;
+   const start = now - duration;
    const latest = query('SELECT * FROM samples ORDER BY slot_ms DESC LIMIT 1;')[0] ?? null;
-   const history = query(`SELECT slot_ms,rate FROM samples WHERE slot_ms BETWEEN ${now-86400000} AND ${now} ORDER BY slot_ms;`);
+   const history = query(`SELECT CAST(slot_ms / 3600000 AS INTEGER) * 3600000 AS slot_ms, rate
+    FROM samples WHERE slot_ms IN (
+     SELECT MAX(slot_ms) FROM samples WHERE slot_ms BETWEEN ${start} AND ${now}
+     GROUP BY CAST(slot_ms / 3600000 AS INTEGER)
+    ) ORDER BY slot_ms;`);
    const collector = query('SELECT attempted_ms,status FROM collector_status WHERE id=1;')[0] ?? null;
-   const additionalHistory = query(`SELECT slot_ms,series,rate FROM additional_rates WHERE slot_ms BETWEEN ${now-86400000} AND ${now} ORDER BY slot_ms,series;`);
+   const additionalHistory = query(`SELECT CAST(a.slot_ms / 3600000 AS INTEGER) * 3600000 AS slot_ms, a.series, a.rate
+    FROM additional_rates a JOIN (
+     SELECT series, MAX(slot_ms) AS last_slot FROM additional_rates
+     WHERE slot_ms BETWEEN ${start} AND ${now}
+     GROUP BY series, CAST(slot_ms / 3600000 AS INTEGER)
+    ) b ON a.series = b.series AND a.slot_ms = b.last_slot
+    ORDER BY slot_ms, a.series;`);
    const additionalLatest = query('SELECT a.* FROM additional_rates a WHERE a.slot_ms=(SELECT MAX(b.slot_ms) FROM additional_rates b WHERE b.series=a.series);');
    response.writeHead(200,{'Content-Type':'application/json'});
-   response.end(JSON.stringify({now,latest,history,collector,additionalHistory,additionalLatest}));
+   response.end(JSON.stringify({now,range,duration,latest,history,collector,additionalHistory,additionalLatest}));
    return;
   }
   const asset=assets[path];
