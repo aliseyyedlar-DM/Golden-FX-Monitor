@@ -3,7 +3,8 @@ const format = new Intl.NumberFormat('fa-IR', {maximumFractionDigits:0});
 const time = new Intl.DateTimeFormat('fa-IR', {
  timeZone:'Asia/Tehran',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'
 });
-const WINDOW=300000, DAY=86400000;
+const WINDOW = 300000;
+let rangeHours = 24;
 let snapshot, receivedAt=0, unreachable=false;
 const legend=document.createElement('div');
 legend.style.cssText='display:grid;gap:10px;margin-top:18px;font-size:14px';
@@ -11,9 +12,9 @@ $('axis').after(legend);
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'نرخ ضمنی تترگلد',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
-  {name:'تتر مستقیم والکس',color:'#72d8c5',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'تتر مستقیم والکس',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
+  {name:'نرخ ضمنی تترگلد',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
   {name:'نرخ ضمنی اتریوم',color:'#b7a0ff',points:extra.filter(p=>p.series==='eth_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')},
   {name:'نرخ ضمنی بیت‌کوین',color:'#ffad72',points:extra.filter(p=>p.series==='btc_implied'),
@@ -37,22 +38,19 @@ function renderStatus() {
   } else row.append(' · در انتظار دادهٔ معتبر');
   legend.append(row);
  }
- const row=snapshot?.latest;
- const reasons={
-  global_unavailable:'قیمت بایننس در دسترس نیست یا منقضی شده است.',
-  local_unavailable:'قیمت معتبر والکس یا ورودی دستی تازه موجود نیست.',
-  quotes_invalid:'اعتبارسنجی قیمت‌ها ناموفق بود.'
- };
- const reason=reasons[snapshot?.collector?.status] ?? '';
- if(!row) {
-  $('status').textContent=unreachable ? 'ارتباط با داشبورد برقرار نیست؛ تلاش دوباره…' :
-   reason || 'در انتظار اولین نمونهٔ معتبر.';
+
+ const direct = snapshot?.additionalLatest?.find(point => point.series === 'usdt_direct');
+ if (!direct) {
+  $('status').textContent = unreachable
+   ? 'ارتباط با داشبورد برقرار نیست؛ تلاش دوباره…'
+   : 'در انتظار اولین قیمت معتبر تتر والکس.';
   return;
  }
- const expired=now-Math.min(row.local_ms,row.global_ms)>WINDOW;
- const label=expired || unreachable || reason ? 'آخرین برآورد معتبر' : 'ثبت‌شده';
- $('status').textContent=[label+' · '+time.format(row.collected_ms),
-  unreachable ? 'ارتباط برقرار نیست.' : reason].filter(Boolean).join(' · ');
+ const expired = now - direct.local_ms > WINDOW;
+ const label = expired || unreachable ? 'آخرین قیمت معتبر' : 'ثبت‌شده';
+ $('status').textContent = label + ' · ' + time.format(direct.local_ms) +
+  (unreachable ? ' · ارتباط برقرار نیست.' : '');
+
 }
 function chartScale(min, max) {
  const targetStep = Math.max(1, (max - min) / 3);
@@ -67,7 +65,17 @@ function chartScale(min, max) {
  return {lo, hi, ticks};
 }
 function draw() {
- const all=lines();
+ const duration = rangeHours * 3600000;
+ const end = snapshot?.now ?? Date.now();
+ const all = lines().map(line => ({
+  ...line,
+  points: line.points.filter(point => point.slot_ms >= end - duration && point.slot_ms <= end)
+ }));
+ $('history-title').textContent = 'نمودار ' + format.format(rangeHours) + ' ساعت گذشته';
+ const axisLabels = $('axis').children;
+ axisLabels[0].textContent = format.format(rangeHours) + ' ساعت پیش';
+ axisLabels[1].textContent = format.format(rangeHours / 2) + ' ساعت پیش';
+ $('empty').textContent = 'در این بازه دادهٔ معتبر ثبت نشده است.';
  const points=all.flatMap(line=>line.points);
  const canvas=$('chart');
  canvas.hidden=$('axis').hidden=!points.length;
@@ -77,7 +85,7 @@ function draw() {
  const scale=devicePixelRatio || 1;
  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
  const ctx=canvas.getContext('2d');
- ctx.scale(scale,scale);ctx.font='11px system-ui';
+ ctx.scale(scale,scale);ctx.font='12px Vazirmatn, Tahoma, sans-serif';
  const min=Math.min(...points.map(p=>p.rate));
  const max=Math.max(...points.map(p=>p.rate));
  const {lo, hi, ticks} = chartScale(min, max);
@@ -85,18 +93,18 @@ function draw() {
   ctx.measureText(format.format(lo)).width)+10;
  const plotWidth=Math.max(1,width-left-5);
  const position=p=>[
-  left+(p.slot_ms-(snapshot.now-DAY))/DAY*plotWidth,
+  left+(p.slot_ms-(end-duration))/duration*plotWidth,
   10+(hi-p.rate)/(hi-lo)*(height-20)
  ];
- canvas.setAttribute('aria-label','نرخ‌های ۲۴ ساعت گذشته به تومان برای هر تتر. '+
+ canvas.setAttribute('aria-label','نرخ‌های ' + format.format(rangeHours) + ' ساعت گذشته به تومان برای هر تتر. '+
   all.map(line=>line.name+': '+format.format(line.points.length)+' نمونه').join('. '));
  for(const tick of ticks) {
   const y=10+(hi-tick)/(hi-lo)*(height-20);
   ctx.fillStyle='#b8c4b7';ctx.fillText(format.format(tick),0,y+4);
   ctx.fillStyle='#344136';ctx.fillRect(left,y,plotWidth,1);
  }
- for(const line of all) {
-  ctx.strokeStyle=ctx.fillStyle=line.color;ctx.lineWidth=2;ctx.beginPath();
+ for(const line of [...all].reverse()) {
+  ctx.strokeStyle=ctx.fillStyle=line.color;ctx.lineWidth=1.2;ctx.beginPath();
   let previous;
   for(const point of line.points) {
    const [x,y]=position(point);
@@ -105,10 +113,7 @@ function draw() {
    previous=point.slot_ms;
   }
   ctx.stroke();
-  for(const point of line.points) {
-   const [x,y]=position(point);
-   ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();
-  }
+
  }
 }
 async function refresh() {
@@ -117,7 +122,8 @@ async function refresh() {
   if(!response.ok)throw new Error('داشبورد در دسترس نیست');
   snapshot=await response.json();receivedAt=performance.now();unreachable=false;
   const row=snapshot.latest;
-  $('rate').textContent=row ? format.format(row.rate) : '—';
+  const direct = snapshot.additionalLatest?.find(point => point.series === 'usdt_direct');
+  $('rate').textContent = direct ? format.format(direct.rate) : '—';
   $('local').textContent=row ? format.format(row.local_irt) : '—';
   $('global').textContent=row ? format.format(row.global_usdt) : '—';
   $('local-meta').textContent=row ?
@@ -127,6 +133,11 @@ async function refresh() {
  } catch {unreachable=true;}
  renderStatus();
 }
+$('time-range').addEventListener('change', event => {
+ rangeHours = Number(event.target.value);
+ draw();
+});
+document.fonts?.ready.then(draw);
 refresh();
 setInterval(refresh,60000);
 setInterval(renderStatus,10000);

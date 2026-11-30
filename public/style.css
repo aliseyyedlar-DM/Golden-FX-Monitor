@@ -1,3 +1,17 @@
+@font-face {
+ font-family: Vazirmatn;
+ src: url('./fonts/Vazirmatn-Regular.ttf') format('truetype');
+ font-style: normal;
+ font-weight: 400 600;
+ font-display: swap;
+}
+@font-face {
+ font-family: Vazirmatn;
+ src: url('./fonts/Vazirmatn-Bold.ttf') format('truetype');
+ font-style: normal;
+ font-weight: 650 900;
+ font-display: swap;
+}
 *{box-sizing:border-box}
 :root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#111713;color:#f5f4e9}
 body{margin:0}
@@ -19,7 +33,13 @@ footer{padding:4px 2px}
 [hidden]{display:none!important}
 
 
-:root { font-family: Tahoma, system-ui, sans-serif; line-height: 1.8; }
+:root { font-family: Vazirmatn, Tahoma, sans-serif; line-height: 1.8; }
 h1, #rate { letter-spacing: normal; }
 #axis { direction: ltr; }
 canvas { direction: ltr; }
+
+.headline { color: #fff; }
+.chart-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.range-control { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: #c2cdbf; }
+select { font: inherit; color: #f5f4e9; background: #111713; border: 1px solid #526050; border-radius: 8px; min-height: 44px; padding: 6px 10px; }
+select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }

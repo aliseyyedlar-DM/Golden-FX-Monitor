@@ -1,6 +1,6 @@
 const BASE = new URL('./', self.location.href);
-const CACHE = 'gold-fx-shell-v3-' + BASE.pathname;
-const SHELL = ['./', './style.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png']
+const CACHE = 'gold-fx-shell-v4-' + BASE.pathname;
+const SHELL = ['./', './style.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/Vazirmatn-Regular.ttf', './fonts/Vazirmatn-Bold.ttf']
   .map(path => new URL(path, BASE).href);
 
 self.addEventListener('install', event => {

@@ -2,6 +2,8 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { query } from './db.mjs';
 const assets = {
+ '/fonts/Vazirmatn-Regular.ttf':['fonts/Vazirmatn-Regular.ttf','font/ttf'],
+ '/fonts/Vazirmatn-Bold.ttf':['fonts/Vazirmatn-Bold.ttf','font/ttf'],
  '/':['index.html','text/html; charset=utf-8'],
  '/style.css':['style.css','text/css; charset=utf-8'],
  '/app.js':['app.js','text/javascript; charset=utf-8'],
