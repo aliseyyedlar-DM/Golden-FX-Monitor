@@ -64,3 +64,31 @@ select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
 #export-json:disabled { opacity: .5; cursor: default; }
 #export-status { margin: 10px 0 0; }
 #export-status:empty { display: none; }
+
+
+#chart-wrap { position: relative; }
+#chart { margin-top: 12px; cursor: crosshair; }
+#chart:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
+#chart-cursor {
+ position: absolute;
+ top: 10px;
+ bottom: 10px;
+ width: 1px;
+ background: #c8d0c2;
+ pointer-events: none;
+}
+#chart-tooltip {
+ position: absolute;
+ top: 12px;
+ z-index: 2;
+ width: min(310px, 100%);
+ padding: 12px;
+ background: #111713f5;
+ border: 1px solid #526050;
+ border-radius: 10px;
+ box-shadow: 0 6px 22px #0005;
+ font-size: .78rem;
+ pointer-events: none;
+}
+#chart-tooltip strong { display: block; margin-bottom: 8px; font-weight: 600; }
+.tooltip-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
