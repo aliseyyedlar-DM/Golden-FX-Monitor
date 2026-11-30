@@ -34,7 +34,13 @@
     </div>
     <p id="export-status" class="meta" role="status"></p>
     <p id="empty" hidden>در این بازه دادهٔ معتبر ثبت نشده است.</p>
-    <canvas id="chart" hidden role="img" aria-label="نمودار نرخ تتر"></canvas>
+    <div id="chart-wrap">
+      <canvas id="chart" hidden role="img" tabindex="0"
+        aria-label="نمودار نرخ تتر؛ برای انتخاب ساعت از کلیدهای جهت استفاده کنید"
+        aria-describedby="chart-tooltip"></canvas>
+      <div id="chart-cursor" hidden aria-hidden="true"></div>
+      <div id="chart-tooltip" hidden role="tooltip"></div>
+    </div>
     <div id="axis" hidden><span>۲۴ ساعت پیش</span><span>۱۲ ساعت پیش</span><span>اکنون</span></div>
   </section>
   <footer>ثبت هر ساعت · زمان‌ها به وقت تهران</footer>
