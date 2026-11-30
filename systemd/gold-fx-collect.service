@@ -1,0 +1,18 @@
+[Unit]
+Description=Gold FX market collection
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=goldfx
+Group=goldfx
+WorkingDirectory=/opt/gold-fx
+ExecStart=/usr/bin/node /opt/gold-fx/collect.mjs
+TimeoutStartSec=90
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/gold-fx

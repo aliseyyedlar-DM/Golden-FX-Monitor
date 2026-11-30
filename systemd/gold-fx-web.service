@@ -1,0 +1,21 @@
+[Unit]
+Description=Gold FX dashboard
+After=network.target
+
+[Service]
+Type=simple
+User=goldfx
+Group=goldfx
+WorkingDirectory=/opt/gold-fx
+ExecStart=/usr/bin/node /opt/gold-fx/server.mjs
+Restart=on-failure
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/gold-fx
+
+[Install]
+WantedBy=multi-user.target

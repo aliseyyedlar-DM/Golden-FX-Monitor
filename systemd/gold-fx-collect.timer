@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect Gold FX prices every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00 UTC
+AccuracySec=1s
+Persistent=true
+Unit=gold-fx-collect.service
+
+[Install]
+WantedBy=timers.target
