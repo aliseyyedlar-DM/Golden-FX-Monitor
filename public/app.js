@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const format = new Intl.NumberFormat('fa-IR', {maximumFractionDigits:2});
+const format = new Intl.NumberFormat('fa-IR', {maximumFractionDigits:0});
 const time = new Intl.DateTimeFormat('fa-IR', {
  timeZone:'Asia/Tehran',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'
 });
