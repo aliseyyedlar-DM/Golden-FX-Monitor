@@ -47,3 +47,20 @@ select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
 #axis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
 #axis span:first-child { text-align: left; }
 #axis span:last-child { text-align: right; }
+
+#export-json {
+ font: inherit;
+ font-size: .85rem;
+ color: #f5f4e9;
+ background: #111713;
+ border: 1px solid #526050;
+ border-radius: 8px;
+ min-height: 44px;
+ padding: 6px 12px;
+ cursor: pointer;
+}
+#export-json:hover:not(:disabled) { border-color: #f0cf83; }
+#export-json:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
+#export-json:disabled { opacity: .5; cursor: default; }
+#export-status { margin: 10px 0 0; }
+#export-status:empty { display: none; }
