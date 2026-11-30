@@ -13,6 +13,8 @@ const axisTime = new Intl.DateTimeFormat('fa-IR', {
 let selectedRange = 'day';
 let requestId = 0;
 let snapshot, receivedAt=0, unreachable=false;
+let chartState;
+let hoveredSlot;
 const legend=document.createElement('div');
 legend.style.cssText='display:grid;gap:10px;margin-top:18px;font-size:14px';
 $('axis').after(legend);
@@ -88,6 +90,8 @@ function draw() {
  const canvas=$('chart');
  canvas.hidden=$('axis').hidden=!points.length;
  $('empty').hidden=!!points.length;
+ chartState = undefined;
+ hideChartHover();
  if(!points.length)return;
  const {width,height}=canvas.getBoundingClientRect();
  const scale=devicePixelRatio || 1;
@@ -111,6 +115,15 @@ function draw() {
   ctx.fillStyle='#b8c4b7';ctx.fillText(format.format(tick),0,y+4);
   ctx.fillStyle='#344136';ctx.fillRect(left,y,plotWidth,1);
  }
+ const slots = [...new Set(points.map(point => point.slot_ms))].sort((a, b) => a - b);
+ chartState = {
+  left, plotWidth, start: end - duration, duration, slots,
+  series: all.map(line => ({
+   name: line.name,
+   color: line.color,
+   values: new Map(line.points.map(point => [point.slot_ms, point.rate]))
+  }))
+ };
  for(const line of [...all].reverse()) {
   ctx.strokeStyle=ctx.fillStyle=line.color;ctx.lineWidth=1.2;ctx.beginPath();
   let previous;
@@ -121,9 +134,95 @@ function draw() {
    previous=point.slot_ms;
   }
   ctx.stroke();
-
+  // A short line keeps a single recorded sample visible.
+  for (let index = 0; index < line.points.length; index++) {
+   const point = line.points[index];
+   const previousPoint = line.points[index - 1];
+   const nextPoint = line.points[index + 1];
+   const connectedBefore = previousPoint && point.slot_ms - previousPoint.slot_ms === HOUR;
+   const connectedAfter = nextPoint && nextPoint.slot_ms - point.slot_ms === HOUR;
+   if (!connectedBefore && !connectedAfter) {
+    const [x, y] = position(point);
+    ctx.beginPath();
+    ctx.moveTo(Math.max(left, x - 4), y);
+    ctx.lineTo(Math.min(left + plotWidth, x + 4), y);
+    ctx.stroke();
+   }
+  }
  }
 }
+
+function hideChartHover() {
+ $('chart-cursor').hidden = true;
+ $('chart-tooltip').hidden = true;
+ hoveredSlot = undefined;
+}
+function showChartHover(slot) {
+ if (!chartState) return;
+ hoveredSlot = slot;
+ const {left, plotWidth, start, duration, series} = chartState;
+ const x = left + (slot - start) / duration * plotWidth;
+ const cursor = $('chart-cursor');
+ cursor.style.left = x + 'px';
+ cursor.hidden = false;
+
+ const tooltip = $('chart-tooltip');
+ tooltip.replaceChildren();
+ const title = document.createElement('strong');
+ title.textContent = axisTime.format(slot) + ' · تومان برای هر تتر';
+ tooltip.append(title);
+ for (const line of series) {
+  const row = document.createElement('div');
+  row.className = 'tooltip-row';
+  const label = document.createElement('span');
+  label.style.color = line.color;
+  label.textContent = line.name;
+  const value = document.createElement('span');
+  const rate = line.values.get(slot);
+  value.textContent = rate === undefined ? 'داده ثبت نشده' : format.format(rate);
+  row.append(label, value);
+  tooltip.append(row);
+ }
+ tooltip.hidden = false;
+ const width = $('chart-wrap').getBoundingClientRect().width;
+ const tooltipWidth = tooltip.getBoundingClientRect().width;
+ tooltip.style.left = Math.max(0, Math.min(width - tooltipWidth, x + 12)) + 'px';
+}
+function hoverAtPointer(event) {
+ if (!chartState) return;
+ const canvas = $('chart').getBoundingClientRect();
+ const x = event.clientX - canvas.left;
+ const {left, plotWidth, start, duration, slots} = chartState;
+ if (x < left || x > left + plotWidth) {
+  hideChartHover();
+  return;
+ }
+ const target = start + (x - left) / plotWidth * duration;
+ const nearest = slots.reduce((best, slot) =>
+  Math.abs(slot - target) < Math.abs(best - target) ? slot : best
+ );
+ showChartHover(nearest);
+}
+$('chart').addEventListener('pointermove', hoverAtPointer);
+$('chart').addEventListener('pointerdown', hoverAtPointer);
+$('chart').addEventListener('pointerleave', hideChartHover);
+$('chart').addEventListener('pointercancel', hideChartHover);
+$('chart').addEventListener('blur', hideChartHover);
+$('chart').addEventListener('keydown', event => {
+ if (!chartState) return;
+ if (event.key === 'Escape') {
+  hideChartHover();
+  return;
+ }
+ if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+ event.preventDefault();
+ const {slots} = chartState;
+ const current = hoveredSlot === undefined ? slots.length - 1 : slots.indexOf(hoveredSlot);
+ const offset = event.key === 'ArrowRight' ? 1 : -1;
+ const index = hoveredSlot === undefined ? current : Math.max(0, Math.min(slots.length - 1, current + offset));
+ showChartHover(slots[index]);
+});
+
 async function refresh() {
  const currentRequest = ++requestId;
  try {
