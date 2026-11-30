@@ -12,7 +12,7 @@ $('axis').after(legend);
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'تتر مستقیم والکس',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'قیمت مستقیم تتر',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
   {name:'نرخ ضمنی تترگلد',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
   {name:'نرخ ضمنی اتریوم',color:'#b7a0ff',points:extra.filter(p=>p.series==='eth_implied'),
@@ -43,7 +43,7 @@ function renderStatus() {
  if (!direct) {
   $('status').textContent = unreachable
    ? 'ارتباط با داشبورد برقرار نیست؛ تلاش دوباره…'
-   : 'در انتظار اولین قیمت معتبر تتر والکس.';
+   : 'در انتظار اولین قیمت معتبر تتر.';
   return;
  }
  const expired = now - direct.local_ms > WINDOW;
@@ -121,14 +121,8 @@ async function refresh() {
   const response=await fetch('./api/dashboard',{cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error('داشبورد در دسترس نیست');
   snapshot=await response.json();receivedAt=performance.now();unreachable=false;
-  const row=snapshot.latest;
   const direct = snapshot.additionalLatest?.find(point => point.series === 'usdt_direct');
   $('rate').textContent = direct ? format.format(direct.rate) : '—';
-  $('local').textContent=row ? format.format(row.local_irt) : '—';
-  $('global').textContent=row ? format.format(row.global_usdt) : '—';
-  $('local-meta').textContent=row ?
-   (row.local_source==='manual' ? 'ورودی دستی' : 'والکس')+' · '+time.format(row.local_ms) : '';
-  $('global-meta').textContent=row ? 'بایننس · '+time.format(row.global_ms) : '';
   draw();
  } catch {unreachable=true;}
  renderStatus();
