@@ -65,7 +65,7 @@ assert.equal(tooltip.children[5].textContent,'تومان · قیمت پایان�
 assert.ok(!tooltip.children[0].textContent.includes('تومان'));
 assert.equal(nodes.get('initial-data-note').hidden,false);
 assert.equal(tooltip.children.length,6);
-assert.equal(tooltip.children[4].children[0].textContent,'بیت‌کوین');
+assert.equal(tooltip.children[4].children[0].textContent,'قیمت تخمینی بر اساس بیت کوین');
 assert.equal(tooltip.children[4].children[1].textContent,new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(302000));
 vm.runInContext('showChartHover('+(slot-hour)+')',context);
 assert.equal(tooltip.children[4].children[1].textContent,'—');
