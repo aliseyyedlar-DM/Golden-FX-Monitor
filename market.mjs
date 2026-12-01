@@ -1,7 +1,14 @@
 export const WINDOW = 300_000;
 export const DAY = 86_400_000;
-export const BINANCE = 'https://data-api.binance.vision/api/v3/trades?symbol=XAUTUSDT&limit=1';
-export const WALLEX = 'https://api.wallex.ir/v1/trades?symbol=XAUTTMN';
+export const INTERVAL = 1_800_000;
+
+export const LOCAL_SYMBOLS = {gold: 'XAUTTMN', usdt_direct: 'USDTTMN', eth_implied: 'ETHTMN', btc_implied: 'BTCTMN'};
+export const GLOBAL_SYMBOLS = {gold: 'XAUTUSDT', eth_implied: 'ETHUSDT', btc_implied: 'BTCUSDT'};
+
+export const wallexTradesUrl = symbol => `https://api.wallex.ir/v1/trades?symbol=${symbol}`;
+export const binanceTradesUrl = symbol => `https://data-api.binance.vision/api/v3/trades?symbol=${symbol}&limit=1`;
+export const BINANCE = binanceTradesUrl(GLOBAL_SYMBOLS.gold);
+export const WALLEX = wallexTradesUrl(LOCAL_SYMBOLS.gold);
 
 export function positiveDecimal(value) {
   if (typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value)) throw new Error('قیمت نامعتبر است');
@@ -32,12 +39,12 @@ export function parseBinance(payload, now, options) {
   return validateQuote({ ...payload[0], unit: 'USDT' }, ['USDT'], now, options);
 }
 
-export function parseWallex(payload, now, options) {
+export function parseWallex(payload, now, options, symbol = 'XAUTTMN') {
   const trades = payload?.result?.latestTrades;
   if (payload?.success !== true || !Array.isArray(trades) || !trades.length)
     throw new Error('پاسخ والکس نامعتبر است');
   const trade = trades[0];
-  if (trade?.symbol !== 'XAUTTMN') throw new Error('نماد والکس نامعتبر است');
+  if (trade?.symbol !== symbol) throw new Error('نماد والکس نامعتبر است');
   return validateQuote({ price: trade.price, time: utcTime(trade.timestamp), unit: 'IRT' }, ['IRT'], now, options);
 }
 
@@ -50,4 +57,3 @@ export function calculate(local, global, now, options = {}) {
   if (!Number.isFinite(rate) || rate <= 0) throw new Error('نرخ ضمنی نامعتبر است');
   return { localIrt, rate };
 }
-

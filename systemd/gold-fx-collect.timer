@@ -1,8 +1,8 @@
 [Unit]
-Description=ثبت قیمت‌ها هر نیم ساعت
+Description=ثبت قیمت‌ها هر ۵ دقیقه
 
 [Timer]
-OnCalendar=*-*-* *:00/30:00 UTC
+OnCalendar=*-*-* *:00/5:00 UTC
 AccuracySec=1s
 Persistent=true
 Unit=gold-fx-collect.service

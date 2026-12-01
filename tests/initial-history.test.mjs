@@ -35,3 +35,11 @@ test('expired initial history leaves the chosen chart window without shifting da
   assert.equal(result.additionalHistory.length, 0);
   assert.equal(result.latest.collected_ms, initial.latest.collected_ms);
 });
+
+test('initial closing rates become flat candles', () => {
+  const result = withInitialHistory(base);
+  const point = result.history[0];
+  assert.equal(point.open_rate, point.rate);
+  assert.equal(point.high_rate, point.rate);
+  assert.equal(point.low_rate, point.rate);
+});

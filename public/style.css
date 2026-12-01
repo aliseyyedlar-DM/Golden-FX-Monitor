@@ -100,3 +100,6 @@ select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
 .rate-number { color: #f5f4e9; font-weight: 600; }
 .rate-item:first-child .rate-number { font-size: 1.65rem; }
 #status:not(:empty), #initial-data-note:not([hidden]) { margin-top: 16px; }
+
+.rate-item{cursor:pointer}
+.rate-item.is-hidden{opacity:.45}

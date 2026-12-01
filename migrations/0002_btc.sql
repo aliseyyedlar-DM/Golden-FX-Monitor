@@ -1,4 +1,3 @@
-BEGIN IMMEDIATE;
 CREATE TABLE additional_rates_updated (
  slot_ms INTEGER NOT NULL,
  series TEXT NOT NULL CHECK(series IN ('usdt_direct','eth_implied','btc_implied')),
@@ -12,4 +11,3 @@ INSERT INTO additional_rates_updated
  FROM additional_rates;
 DROP TABLE additional_rates;
 ALTER TABLE additional_rates_updated RENAME TO additional_rates;
-COMMIT;
