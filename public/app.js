@@ -22,10 +22,10 @@ const legend = $('rate-list');
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#14b8a6',mode:'candle',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#009688',mode:'candle',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
-  {name:'قیمت تخمینی تتر بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#facc15',mode:'line',points:snapshot?.history ?? [],latest:snapshot?.latest},
-  {name:'قیمت تخمینی تتر بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#b7a0ff',mode:'line',points:extra.filter(p=>p.series==='eth_implied'),
+  {name:'قیمت تخمینی تتر بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#FFEB3B',mode:'line',points:snapshot?.history ?? [],latest:snapshot?.latest},
+  {name:'قیمت تخمینی تتر بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#90A4AE',mode:'line',points:extra.filter(p=>p.series==='eth_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')},
   {name:'قیمت تخمینی تتر بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#ff5722',mode:'line',points:extra.filter(p=>p.series==='btc_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='btc_implied')}
