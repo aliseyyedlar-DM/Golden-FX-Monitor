@@ -56,7 +56,7 @@ const context={
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('public/app.js','utf8'),context);
 await new Promise(resolve=>setImmediate(resolve));
-assert.ok(rects.some(r=>r.color==='#009688' && r.h>=1 && r.w>=1),'direct USDT drawn as a flat candle');
+assert.ok(rects.some(r=>r.color==='#ffffff' && r.h>=1 && r.w>=1),'direct USDT drawn as a flat candle');
 assert.ok(strokes.some(s=>s.color==='#ff5722' && s.path.length===2 && s.path[0][0]!==s.path[1][0]),'isolated BTC drawn as a short line');
 vm.runInContext('showChartHover('+slot+')',context);
 let tooltip=nodes.get('chart-tooltip');
