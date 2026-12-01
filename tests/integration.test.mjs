@@ -28,7 +28,7 @@ test('SQLite history, half-hour collection, retries, manual fallback and API ran
   childProcess.execFileSync = (_file, args, options) => {
     assert.ok(args.includes('-bail'));
     queryOptions = options;
-    const statement = args.at(-1);
+    const statement = options.input;
     if (statement.trim().startsWith('SELECT')) {
       return JSON.stringify(database.prepare(statement).all());
     }

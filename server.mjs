@@ -47,8 +47,12 @@ const server = http.createServer(async (request,response) => {
     ) b ON a.series = b.series AND a.slot_ms = b.last_slot
     ORDER BY slot_ms, a.series;`);
    const additionalLatest = query('SELECT a.* FROM additional_rates a WHERE a.slot_ms=(SELECT MAX(b.slot_ms) FROM additional_rates b WHERE b.series=a.series);');
+   const hasHistorical = query("SELECT name FROM sqlite_master WHERE type='table' AND name='historical_rates';").length > 0;
+   const historicalHistory = hasHistorical
+    ? query(`SELECT slot_ms,series,rate FROM historical_rates WHERE slot_ms BETWEEN ${start} AND ${now} ORDER BY slot_ms,series;`)
+    : [];
    response.writeHead(200,{'Content-Type':'application/json'});
-   response.end(JSON.stringify(withInitialHistory({now,range,duration,latest,history,collector,additionalHistory,additionalLatest})));
+   response.end(JSON.stringify(withInitialHistory({now,range,duration,latest,history,collector,additionalHistory,additionalLatest,historicalHistory})));
    return;
   }
   const asset=assets[path];

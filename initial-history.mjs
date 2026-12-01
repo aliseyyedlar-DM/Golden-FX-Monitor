@@ -6,11 +6,13 @@ const initial = JSON.parse(await readFile(
 const INTERVAL = 1800000;
 
 export function withInitialHistory(data) {
+  const {historicalHistory = [], ...currentData} = data;
   const start = data.now - data.duration;
-  function mergeHistory(initialRows, currentRows, additional) {
+  function mergeHistory(initialRows, historicalRows, currentRows, additional) {
     const rows = new Map();
     for (const row of [
       ...initialRows.map(row => ({...row, data_origin: 'initial'})),
+      ...historicalRows.map(row => ({...row, data_origin: 'historical_candle'})),
       ...currentRows.map(row => ({...row, data_origin: 'database'}))
     ]) {
       const slot = Math.floor(row.slot_ms / INTERVAL) * INTERVAL;
@@ -40,10 +42,10 @@ export function withInitialHistory(data) {
     }))
   ];
   return {
-    ...data,
+    ...currentData,
     latest: data.latest ? {...data.latest, data_origin: 'database'} : {...initial.latest, data_origin: 'initial'},
-    history: mergeHistory(initialGold, data.history, false),
-    additionalHistory: mergeHistory(initialAdditional, data.additionalHistory, true),
+    history: mergeHistory(initialGold, historicalHistory.filter(row => row.series === 'gold'), data.history, false),
+    additionalHistory: mergeHistory(initialAdditional, historicalHistory.filter(row => row.series !== 'gold'), data.additionalHistory, true),
     additionalLatest: [...latestBySeries.values()],
     initial_data_exported_at: initial.exported_at
   };

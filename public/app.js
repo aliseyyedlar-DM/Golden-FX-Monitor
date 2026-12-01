@@ -106,6 +106,7 @@ function draw() {
  axisLabels[1].textContent = axisTime.format(end - duration / 2);
  $('empty').textContent = 'در این بازه دادهٔ معتبر ثبت نشده است.';
  const points=all.flatMap(line=>line.points);
+ $('historical-data-note').hidden = !points.some(point => point.data_origin === 'historical_candle');
  const canvas=$('chart');
  canvas.hidden=$('axis').hidden=!points.length;
  $('empty').hidden=!!points.length;
@@ -201,6 +202,7 @@ function showChartHover(slot) {
   const rate = line.values.get(slot);
   value.textContent = rate === undefined ? 'داده ثبت نشده' : format.format(rate);
   if (line.origins.get(slot) === 'initial') value.textContent += ' · اولیه';
+  if (line.origins.get(slot) === 'historical_candle') value.textContent += ' · پایانی';
   row.append(label, value);
   tooltip.append(row);
  }
