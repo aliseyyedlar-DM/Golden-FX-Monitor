@@ -31,13 +31,15 @@ export function withInitialHistory(data) {
   ]) {
     latestBySeries.set(row.series, row);
   }
+  // Initial data stores only closing rates, so each point is a flat candle.
+  const flat = row => ({...row, open_rate: row.rate, high_rate: row.rate, low_rate: row.rate});
   const initialGold = [
-    ...initial.history,
-    {slot_ms: initial.latest.slot_ms, rate: initial.latest.rate}
+    ...initial.history.map(flat),
+    flat({slot_ms: initial.latest.slot_ms, rate: initial.latest.rate})
   ];
   const initialAdditional = [
-    ...initial.additionalHistory,
-    ...initial.additionalLatest.map(row => ({
+    ...initial.additionalHistory.map(flat),
+    ...initial.additionalLatest.map(row => flat({
       slot_ms: row.slot_ms, series: row.series, rate: row.rate
     }))
   ];

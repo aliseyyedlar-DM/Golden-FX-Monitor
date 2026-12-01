@@ -4,7 +4,8 @@ const time = new Intl.DateTimeFormat('fa-IR', {
  timeZone:'Asia/Tehran',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'
 });
 const HOUR = 3600000;
-const INTERVAL = 1800000;
+const CANDLE = 1800000;
+const REFRESH = 300000;
 const FRESHNESS = 300000;
 const ranges = {day: 'روزانه', week: 'هفتگی', month: 'ماهانه', year: 'سالانه'};
 const axisTime = new Intl.DateTimeFormat('fa-IR', {
@@ -16,6 +17,7 @@ let requestId = 0;
 let snapshot, receivedAt=0, unreachable=false;
 let chartState;
 let hoveredSlot;
+const hiddenSeries = new Set();
 const legend = $('rate-list');
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
@@ -42,7 +44,19 @@ function renderStatus() {
 
  for (const line of lines()) {
   const item = document.createElement('div');
-  item.className = 'rate-item';
+  const hidden = hiddenSeries.has(line.name);
+  item.className = 'rate-item' + (hidden ? ' is-hidden' : '');
+  item.setAttribute('role', 'button');
+  item.setAttribute('aria-pressed', String(!hidden));
+  item.tabIndex = 0;
+  const toggle = () => toggleSeries(line.name);
+  item.addEventListener('click', toggle);
+  item.addEventListener('keydown', event => {
+   if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    toggle();
+   }
+  });
   const heading = document.createElement('div');
   heading.className = 'rate-label';
   heading.style.color = line.color;
@@ -93,20 +107,31 @@ function chartScale(min, max) {
  const ticks = Array.from({length: count + 1}, (_, index) => lo + index * step);
  return {lo, hi, ticks};
 }
+function toggleSeries(name) {
+ if (hiddenSeries.has(name)) hiddenSeries.delete(name);
+ else hiddenSeries.add(name);
+ renderStatus();
+ draw();
+}
 function draw() {
  const duration = snapshot?.duration ?? 86400000;
  const end = snapshot?.now ?? Date.now();
+ const start = end - duration;
+ const candleMs = snapshot?.candle_ms ?? CANDLE;
  const all = lines().map(line => ({
   ...line,
-  points: line.points.filter(point => point.slot_ms >= end - duration && point.slot_ms <= end)
+  points: line.points.filter(point => point.slot_ms + candleMs > start && point.slot_ms <= end)
  }));
+ const visible = all.filter(line => !hiddenSeries.has(line.name));
  $('history-title').textContent = 'نمودار ' + ranges[snapshot?.range ?? selectedRange];
  const axisLabels = $('axis').children;
- axisLabels[0].textContent = axisTime.format(end - duration);
+ axisLabels[0].textContent = axisTime.format(start);
  axisLabels[1].textContent = axisTime.format(end - duration / 2);
- $('empty').textContent = 'در این بازه دادهٔ معتبر ثبت نشده است.';
- const points=all.flatMap(line=>line.points);
- $('historical-data-note').hidden = !points.some(point => point.data_origin === 'historical_candle');
+ $('empty').textContent = visible.length
+  ? 'در این بازه دادهٔ معتبر ثبت نشده است.'
+  : 'همهٔ نرخ‌ها از نمودار پنهان شده‌اند.';
+ const points = visible.flatMap(line => line.points);
+ $('historical-data-note').hidden = !all.some(line => line.points.some(point => point.data_origin === 'historical_candle'));
  const canvas=$('chart');
  canvas.hidden=$('axis').hidden=!points.length;
  $('empty').hidden=!!points.length;
@@ -118,57 +143,52 @@ function draw() {
  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
  const ctx=canvas.getContext('2d');
  ctx.scale(scale,scale);ctx.font='12px Vazirmatn, Tahoma, sans-serif';
- const min=Math.min(...points.map(p=>p.rate));
- const max=Math.max(...points.map(p=>p.rate));
+ // Candles fall back to the closing rate for rows that predate open/high/low.
+ const openOf = point => point.open_rate ?? point.rate;
+ const highOf = point => point.high_rate ?? point.rate;
+ const lowOf = point => point.low_rate ?? point.rate;
+ const min=Math.min(...points.map(lowOf));
+ const max=Math.max(...points.map(highOf));
  const {lo, hi, ticks} = chartScale(min, max);
  const left=Math.max(ctx.measureText(format.format(hi)).width,
   ctx.measureText(format.format(lo)).width)+10;
  const plotWidth=Math.max(1,width-left-5);
- const position=p=>[
-  left+(p.slot_ms-(end-duration))/duration*plotWidth,
-  10+(hi-p.rate)/(hi-lo)*(height-20)
- ];
+ const xOf = slot => left + (slot - start) / duration * plotWidth;
+ const yOf = value => 10 + (hi-value)/(hi-lo)*(height-20);
+ const candleWidth = Math.max(1, plotWidth * candleMs / duration);
+ const bodyWidth = Math.max(1, candleWidth * 0.6);
  canvas.setAttribute('aria-label','نرخ‌های بازهٔ ' + ranges[snapshot?.range ?? selectedRange] + ' به تومان برای هر تتر. '+
-  all.map(line=>line.name+': '+format.format(line.points.length)+' نمونه').join('. '));
+  visible.map(line=>line.name+': '+format.format(line.points.length)+' کندل').join('. '));
  for(const tick of ticks) {
-  const y=10+(hi-tick)/(hi-lo)*(height-20);
+  const y=yOf(tick);
   ctx.fillStyle='#b8c4b7';ctx.fillText(format.format(tick),0,y+4);
   ctx.fillStyle='#344136';ctx.fillRect(left,y,plotWidth,1);
  }
  const slots = [...new Set(points.map(point => point.slot_ms))].sort((a, b) => a - b);
  chartState = {
-  left, plotWidth, start: end - duration, duration, slots,
+  left, plotWidth, start, duration, candleWidth, slots,
   series: all.map(line => ({
    name: line.name,
    color: line.color,
    values: new Map(line.points.map(point => [point.slot_ms, point.rate])),
+   ranges: new Map(line.points.map(point => [point.slot_ms, {low: lowOf(point), high: highOf(point)}])),
    origins: new Map(line.points.map(point => [point.slot_ms, point.data_origin]))
   }))
  };
- for(const line of [...all].reverse()) {
-  ctx.strokeStyle=ctx.fillStyle=line.color;ctx.lineWidth=1.2;ctx.beginPath();
-  let previous;
+ // Each candle: a wick from high to low and a body from open to close. Rising candles are filled, falling ones outlined.
+ for(const line of [...visible].reverse()) {
+  ctx.strokeStyle=ctx.fillStyle=line.color;ctx.lineWidth=1;
   for(const point of line.points) {
-   const [x,y]=position(point);
-   if(previous!=null && point.slot_ms > previous && point.slot_ms - previous <= HOUR)ctx.lineTo(x,y);
-   else ctx.moveTo(x,y);
-   previous=point.slot_ms;
-  }
-  ctx.stroke();
-  // A short line keeps a single recorded sample visible.
-  for (let index = 0; index < line.points.length; index++) {
-   const point = line.points[index];
-   const previousPoint = line.points[index - 1];
-   const nextPoint = line.points[index + 1];
-   const connectedBefore = previousPoint && point.slot_ms - previousPoint.slot_ms <= HOUR;
-   const connectedAfter = nextPoint && nextPoint.slot_ms - point.slot_ms <= HOUR;
-   if (!connectedBefore && !connectedAfter) {
-    const [x, y] = position(point);
-    ctx.beginPath();
-    ctx.moveTo(Math.max(left, x - 4), y);
-    ctx.lineTo(Math.min(left + plotWidth, x + 4), y);
-    ctx.stroke();
-   }
+   const x = xOf(point.slot_ms) + candleWidth / 2;
+   ctx.beginPath();
+   ctx.moveTo(x, yOf(highOf(point)));
+   ctx.lineTo(x, yOf(lowOf(point)));
+   ctx.stroke();
+   const openY = yOf(openOf(point)), closeY = yOf(point.rate);
+   const bodyTop = Math.min(openY, closeY);
+   const bodyHeight = Math.max(1, Math.abs(closeY - openY));
+   if (point.rate >= openOf(point)) ctx.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
+   else ctx.strokeRect(x - bodyWidth / 2 + 0.5, bodyTop + 0.5, bodyWidth, bodyHeight);
   }
  }
 }
@@ -181,8 +201,8 @@ function hideChartHover() {
 function showChartHover(slot) {
  if (!chartState) return;
  hoveredSlot = slot;
- const {left, plotWidth, start, duration, series} = chartState;
- const x = left + (slot - start) / duration * plotWidth;
+ const {left, plotWidth, start, duration, candleWidth, series} = chartState;
+ const x = left + (slot - start) / duration * plotWidth + candleWidth / 2;
  const cursor = $('chart-cursor');
  cursor.style.left = x + 'px';
  cursor.hidden = false;
@@ -200,9 +220,12 @@ function showChartHover(slot) {
   label.textContent = line.name;
   const value = document.createElement('span');
   const rate = line.values.get(slot);
-  value.textContent = rate === undefined ? 'داده ثبت نشده' : format.format(rate);
-  if (line.origins.get(slot) === 'initial') value.textContent += ' · اولیه';
-  if (line.origins.get(slot) === 'historical_candle') value.textContent += ' · پایانی';
+  const range = line.ranges.get(slot);
+  let text = rate === undefined ? 'داده ثبت نشده' : format.format(rate);
+  if (range && range.high > range.low) text += ' · بازه ' + format.format(range.low) + '–' + format.format(range.high);
+  if (line.origins.get(slot) === 'initial') text += ' · اولیه';
+  if (line.origins.get(slot) === 'historical_candle') text += ' · تاریخی';
+  value.textContent = text;
   row.append(label, value);
   tooltip.append(row);
  }
@@ -301,7 +324,7 @@ $('time-range').addEventListener('change', event => {
 });
 document.fonts?.ready.then(draw);
 refresh();
-setInterval(refresh,INTERVAL);
+setInterval(refresh,REFRESH);
 setInterval(renderStatus,10000);
 window.addEventListener('resize',draw);
 window.addEventListener('online',refresh);

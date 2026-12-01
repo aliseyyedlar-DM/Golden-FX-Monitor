@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 test('BTC single sample, four-rate tooltip and keyboard navigation', async () => {
 const now=Date.now(), hour=1800000, slot=Math.floor(now/hour)*hour;
-const nodes=new Map(), strokes=[]; const intervals=[];
+const nodes=new Map(), strokes=[], rects=[]; const intervals=[];
 const ctx={
- path:[], scale(){}, measureText(){return {width:65}}, fillText(){},fillRect(){},
+ path:[], scale(){}, measureText(){return {width:65}}, fillText(){},fillRect(x,y,w,h){rects.push({color:this.fillStyle,x,y,w,h})}, strokeRect(){},
  beginPath(){this.path=[]},moveTo(x,y){this.path.push([x,y])},
  lineTo(x,y){this.path.push([x,y])},
  stroke(){strokes.push({color:this.strokeStyle,path:[...this.path]})}
@@ -56,7 +56,7 @@ const context={
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('public/app.js','utf8'),context);
 await new Promise(resolve=>setImmediate(resolve));
-assert.ok(strokes.some(s=>s.color==='#ffad72' && s.path.length===2 && s.path[0][0]!==s.path[1][0]),'isolated BTC visible as short line');
+assert.ok(rects.some(r=>r.color==='#ffad72' && r.h>=1 && r.w>=1),'isolated BTC visible as a flat candle');
 vm.runInContext('showChartHover('+slot+')',context);
 let tooltip=nodes.get('chart-tooltip');
 assert.equal(tooltip.hidden,false);
@@ -79,8 +79,14 @@ const directDetail = rateList.children[0].children[1];
 assert.equal(directDetail.children[2].textContent, 'آخرین قیمت معتبر');
 const ethDetail = rateList.children[2].children[1];
 assert.equal(ethDetail.children[2].textContent, '۲ دقیقه پیش');
-assert.ok(intervals.includes(1800000));
-console.log('PASS: isolated BTC line, tooltip with four series, missing-hour handling, keyboard navigation and pointer cleanup.');
+assert.ok(intervals.includes(300000));
+const rateList2 = nodes.get('rate-list');
+const before = rects.length;
+rateList2.children[3].click();
+assert.ok(rateList2.children[3].className.includes('is-hidden'));
+assert.ok(rects.slice(before).length > 0, 'remaining series still drawn');
+assert.ok(!rects.slice(before).some(r=>r.color==='#ffad72'), 'hidden BTC candles not drawn');
+console.log('PASS: candle rendering, tooltip with four series, legend toggle, keyboard navigation and pointer cleanup.');
 
 
 });

@@ -22,7 +22,7 @@
 sudo apt-get update && sudo apt-get install -y sqlite3
 mkdir -p work
 export GOLD_FX_DB="$PWD/work/history.db"
-sqlite3 -bail "$GOLD_FX_DB" < schema.sql
+node -e "import('./db.mjs')"
 node collect.mjs
 node server.mjs
 ```
@@ -33,7 +33,7 @@ node server.mjs
 
 ```bash
 export GOLD_FX_DB="$PWD/work/history.db"
-while true; do node collect.mjs; sleep 1800; done
+while true; do node collect.mjs; sleep 300; done
 ```
 
 با توقف Codespace، دریافت قیمت متوقف می‌شود. برای شروع دوباره، در ترمینال اول دستورهای زیر و در ترمینال دوم دستور مرحلهٔ ۴ را اجرا کنید.
@@ -64,12 +64,13 @@ sqlite3 work/history.db ".backup 'work/history-backup.db'"
 set -e
 apt update
 apt install -y nodejs sqlite3 git ca-certificates
+# این پروژه به Node.js 22.13 یا جدیدتر نیاز دارد؛ اگر نسخهٔ بستهٔ دبیان قدیمی‌تر است، Node.js 24 را جایگزین کنید.
 git clone https://github.com/aliseyyedlar-DM/Golden-FX-Monitor.git /opt/gold-fx
 id goldfx >/dev/null 2>&1 || useradd --system --user-group --home-dir /opt/gold-fx --shell /usr/sbin/nologin goldfx
 chown -R root:goldfx /opt/gold-fx
 chmod 750 /opt/gold-fx
 install -d -o goldfx -g goldfx -m 750 /var/lib/gold-fx
-runuser -u goldfx -- sqlite3 -bail /var/lib/gold-fx/history.db < /opt/gold-fx/schema.sql
+runuser -u goldfx -- node -e "import('/opt/gold-fx/db.mjs')"
 install -m 644 /opt/gold-fx/systemd/gold-fx-* /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now gold-fx-web.service gold-fx-collect.timer
@@ -104,7 +105,9 @@ systemctl stop gold-fx-collect.timer gold-fx-collect.service gold-fx-web.service
 backup="/var/lib/gold-fx/history-$(date +%Y%m%d-%H%M%S).db"
 runuser -u goldfx -- sqlite3 /var/lib/gold-fx/history.db ".backup '$backup'"
 git -C /opt/gold-fx pull --ff-only
-runuser -u goldfx -- sqlite3 -bail /var/lib/gold-fx/history.db < /opt/gold-fx/migrations/0002_btc.sql
+runuser -u goldfx -- node -e "import('/opt/gold-fx/db.mjs')"
+# بازسازی تاریخچهٔ ۳۰ روزه با کندل‌های کامل؛ چند دقیقه طول می‌کشد
+runuser -u goldfx -- node /opt/gold-fx/backfill.mjs
 install -m 644 /opt/gold-fx/systemd/gold-fx-* /etc/systemd/system/
 systemctl daemon-reload
 systemctl start gold-fx-web.service

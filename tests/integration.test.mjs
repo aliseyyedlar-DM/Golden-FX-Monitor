@@ -1,40 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import childProcess from 'node:child_process';
 import http from 'node:http';
 import {syncBuiltinESMExports} from 'node:module';
 
-test('SQLite history, half-hour collection, retries, manual fallback and API ranges', async () => {
-  const database = new DatabaseSync(':memory:');
-  const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
-  database.exec(schema.replace("'usdt_direct','eth_implied','btc_implied'", "'usdt_direct','eth_implied'"));
-  database.exec("INSERT INTO additional_rates VALUES(1,'eth_implied',1,1,1,600000000,2000,300000)");
-  const migration = readFileSync(new URL('../migrations/0002_btc.sql', import.meta.url), 'utf8');
-  database.exec(migration);
-  database.exec(migration);
-  assert.equal(database.prepare('SELECT COUNT(*) AS count FROM additional_rates').get().count, 1);
-  database.exec('DELETE FROM additional_rates');
+const dir = mkdtempSync(join(tmpdir(), 'gold-fx-test-'));
+process.env.GOLD_FX_DB = join(dir, 'history.db');
 
-  const originalExecute = childProcess.execFileSync;
+test('SQLite history, half-hour collection, retries, manual fallback and API ranges', async () => {
+  // Opening the production DB module creates and migrates the file through the same code path as the services.
+  await import('../db.mjs');
+  const database = new DatabaseSync(process.env.GOLD_FX_DB);
+  assert.equal(database.prepare('SELECT COUNT(*) AS count FROM additional_rates').get().count, 0);
+
   const originalServer = http.createServer;
   const originalFetch = globalThis.fetch;
   const now = Date.now();
   const hour = 1800000;
   const slot = Math.floor(now / hour) * hour;
   let handler;
-  let queryOptions;
-  childProcess.execFileSync = (_file, args, options) => {
-    assert.ok(args.includes('-bail'));
-    queryOptions = options;
-    const statement = options.input;
-    if (statement.trim().startsWith('SELECT')) {
-      return JSON.stringify(database.prepare(statement).all());
-    }
-    database.exec(statement);
-    return '';
-  };
   http.createServer = callback => {
     handler = callback;
     return {listen() {}};
@@ -52,35 +39,42 @@ test('SQLite history, half-hour collection, retries, manual fallback and API ran
   }
 
   try {
-    const insert = database.prepare("INSERT INTO samples VALUES(?,?,?,?,?,?,?,'wallex')");
+    const insert = database.prepare(
+      "INSERT INTO samples (slot_ms, collected_ms, local_ms, global_ms, local_irt, global_usdt, rate, local_source) VALUES(?,?,?,?,?,?,?,'wallex')"
+    );
     for (const [timestamp, rate] of [
       [slot - 300000, 300100], [slot - 600000, 300000],
       [slot - 3 * 86400000, 299000], [slot - 40 * 86400000, 298000]
     ]) {
       insert.run(timestamp, timestamp, timestamp, timestamp, 1200000000, 4000, rate);
-      database.prepare("INSERT INTO additional_rates VALUES(?,'btc_implied',?,?,?,?,?,?)")
+      database.prepare(`INSERT INTO additional_rates (slot_ms, series, collected_ms, local_ms, global_ms, local_price, global_price, rate)
+        VALUES(?,'btc_implied',?,?,?,?,?,?)`)
         .run(timestamp, timestamp, timestamp, timestamp, 18000000000, 60000, rate);
     }
 
     await import('../server.mjs');
-    for (const [range, count] of [['day', 1], ['week', 2], ['month', 2], ['year', 3]]) {
+    // Expected candle counts: distinct buckets of the stored samples that overlap each range.
+    const day = 86400000;
+    const ranges = {
+      day: {window: day, candle: 1800000},
+      week: {window: 7 * day, candle: 7200000},
+      month: {window: 30 * day, candle: 43200000},
+      year: {window: 52 * 7 * day, candle: 7 * day}
+    };
+    const stored = [slot - 300000, slot - 600000, slot - 3 * day, slot - 40 * day];
+    for (const [range, {window, candle}] of Object.entries(ranges)) {
       const result = await request(range);
       assert.equal(result.status, 200);
       const rows = result.data.history.filter(row => row.data_origin === 'database');
-      assert.equal(rows.length, count);
+      const buckets = new Set(stored
+        .map(time => Math.floor(time / candle) * candle)
+        .filter(bucket => bucket + candle > now - window && bucket <= now));
+      assert.equal(rows.length, buckets.size, range);
       assert.equal(rows.at(-1).rate, 300100);
+      assert.equal(result.data.candle_ms, candle);
     }
     assert.equal((await request('invalid')).status, 400);
     assert.equal((await request('day', 'POST')).status, 405);
-
-    // Three hourly series over a full year exceed the default subprocess buffer.
-    const largeRows = Array.from({length: 8760 * 3}, (_, index) => ({
-      slot_ms: now - index * hour,
-      series: 'btc_implied',
-      rate: 300000.123456789
-    }));
-    assert.ok(Buffer.byteLength(JSON.stringify(largeRows)) > 1024 * 1024);
-    assert.ok(queryOptions.maxBuffer > Buffer.byteLength(JSON.stringify(largeRows)));
 
     let localGoldFails = false;
     let oldTrade = false;
@@ -105,6 +99,8 @@ test('SQLite history, half-hour collection, retries, manual fallback and API ran
     await import('../collect.mjs?first');
     await import('../collect.mjs?retry');
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM samples WHERE slot_ms=?').get(slot).count, 1);
+    const fresh = database.prepare('SELECT * FROM samples WHERE slot_ms=?').get(slot);
+    assert.ok(fresh.skew_ms < 60000);
     assert.equal(database.prepare("SELECT rate FROM additional_rates WHERE slot_ms=? AND series='btc_implied'").get(slot).rate, 300000);
 
     database.prepare('DELETE FROM samples WHERE slot_ms=?').run(slot);
@@ -123,16 +119,15 @@ test('SQLite history, half-hour collection, retries, manual fallback and API ran
     const oldGold = database.prepare('SELECT * FROM samples WHERE slot_ms=?').get(slot);
     const oldDirect = database.prepare("SELECT * FROM additional_rates WHERE slot_ms=? AND series='usdt_direct'").get(slot);
     assert.ok(oldGold.collected_ms - oldGold.local_ms > 11 * 3600000);
+    assert.ok(oldGold.skew_ms > 11 * 3600000);
     assert.ok(oldDirect.collected_ms - oldDirect.local_ms > 11 * 3600000);
     assert.equal(oldDirect.rate, 300000);
     assert.equal(oldGold.rate, 300000);
-
   } finally {
-    childProcess.execFileSync = originalExecute;
     http.createServer = originalServer;
     globalThis.fetch = originalFetch;
     syncBuiltinESMExports();
     database.close();
+    rmSync(dir, {recursive: true, force: true});
   }
 });
-
