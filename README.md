@@ -12,15 +12,16 @@
 
 برای شروع یکی از دو روش زیر را انتخاب کنید. کافی است دستورهای هر مرحله را کامل کپی کنید.
 
+
 ## فهرست مطالب
 
-- [اجرای سریع در مرورگر با Codespaces](#codespaces)
-- [نصب دائمی روی VPS](#vps)
-- [اگر صفحه یا قیمت‌ها نمایش داده نشد](#troubleshooting)
-- [تاریخچهٔ اولیه](#initial-history)
-- [آزمون و تغییرات](#tests-changelog)
-- [مجوز](#license)
-- [تکمیل تاریخچهٔ ۳۰ روز گذشته روی VPS](#backfill)
+- [اجرای سریع در مرورگر با Codespaces](#user-content-codespaces)
+- [نصب دائمی روی VPS](#user-content-vps)
+- [اگر صفحه یا قیمت‌ها نمایش داده نشد](#user-content-troubleshooting)
+- [تاریخچهٔ اولیه](#user-content-initial-history)
+- [آزمون و تغییرات](#user-content-tests-changelog)
+- [مجوز](#user-content-license)
+- [تکمیل تاریخچهٔ ۳۰ روز گذشته روی VPS](#user-content-backfill)
 
 <a name="codespaces"></a>
 
