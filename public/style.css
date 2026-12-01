@@ -81,9 +81,9 @@ select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
  position: absolute;
  top: 12px;
  z-index: 2;
- width: min(310px, 100%);
+ width: min(240px, 100%);
  padding: 12px;
- background: #111713f5;
+ background: #111713;
  border: 1px solid #526050;
  border-radius: 10px;
  box-shadow: 0 6px 22px #0005;
@@ -91,7 +91,9 @@ select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
  pointer-events: none;
 }
 #chart-tooltip strong { display: block; margin-bottom: 8px; font-weight: 600; }
-.tooltip-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.tooltip-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; margin-top: 6px; align-items: baseline; }
+.tooltip-row > span:last-child { white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; font-weight: 600; }
+.tooltip-note { margin-top: 10px; padding-top: 7px; border-top: 1px solid #344136; color: #b8c4b7; font-size: .72rem; }
 
 .rate-list { display: grid; gap: 20px; }
 .rate-item { min-width: 0; }
