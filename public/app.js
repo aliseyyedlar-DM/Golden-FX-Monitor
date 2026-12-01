@@ -22,12 +22,12 @@ const legend = $('rate-list');
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#ffffff',mode:'candle',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'قیمت مستقیم تتر',shortName:'تتر',symbol:'USDT/IRT',color:'#ffffff',mode:'candle',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
-  {name:'قیمت تخمینی تتر بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#FFEB3B',mode:'line',points:snapshot?.history ?? [],latest:snapshot?.latest},
-  {name:'قیمت تخمینی تتر بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#4CAF50',mode:'line',points:extra.filter(p=>p.series==='eth_implied'),
+  {name:'قیمت تخمینی تتر بر اساس طلا',shortName:'طلا',symbol:'USDT/XAUT/IRT',color:'#FFEB3B',mode:'line',points:snapshot?.history ?? [],latest:snapshot?.latest},
+  {name:'قیمت تخمینی تتر بر اساس اتریوم',shortName:'اتریوم',symbol:'USDT/ETH/IRT',color:'#4CAF50',mode:'line',points:extra.filter(p=>p.series==='eth_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')},
-  {name:'قیمت تخمینی تتر بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#ff5722',mode:'line',points:extra.filter(p=>p.series==='btc_implied'),
+  {name:'قیمت تخمینی تتر بر اساس بیت کوین',shortName:'بیت‌کوین',symbol:'USDT/BTC/IRT',color:'#ff5722',mode:'line',points:extra.filter(p=>p.series==='btc_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='btc_implied')}
  ];
 }
@@ -172,9 +172,9 @@ function draw() {
   left, plotWidth, start, duration, candleWidth, slots,
   series: all.map(line => ({
    name: line.name,
+   shortName: line.shortName,
    color: line.color,
    values: new Map(line.points.map(point => [point.slot_ms, point.rate])),
-   ranges: new Map(line.points.map(point => [point.slot_ms, {low: lowOf(point), high: highOf(point)}])),
    origins: new Map(line.points.map(point => [point.slot_ms, point.data_origin]))
   }))
  };
@@ -243,25 +243,31 @@ function showChartHover(slot) {
  const tooltip = $('chart-tooltip');
  tooltip.replaceChildren();
  const title = document.createElement('strong');
- title.textContent = axisTime.format(slot) + ' · تومان برای هر تتر';
+ title.textContent = axisTime.format(slot);
  tooltip.append(title);
  for (const line of series) {
   const row = document.createElement('div');
   row.className = 'tooltip-row';
   const label = document.createElement('span');
   label.style.color = line.color;
-  label.textContent = line.name;
+  label.textContent = line.shortName;
   const value = document.createElement('span');
   const rate = line.values.get(slot);
-  const range = line.ranges.get(slot);
-  let text = rate === undefined ? 'داده ثبت نشده' : format.format(rate);
-  if (range && range.high > range.low) text += ' · بازه ' + format.format(range.low) + '–' + format.format(range.high);
-  if (line.origins.get(slot) === 'initial') text += ' · اولیه';
-  if (line.origins.get(slot) === 'historical_candle') text += ' · تاریخی';
-  value.textContent = text;
+  value.dir = 'ltr';
+  value.textContent = rate === undefined ? '—' : format.format(rate);
+  if (rate === undefined) value.setAttribute('aria-label', 'داده ثبت نشده');
   row.append(label, value);
   tooltip.append(row);
  }
+ const note = document.createElement('div');
+ note.className = 'tooltip-note';
+ const origins = new Set(series.filter(line => line.values.has(slot)).map(line => line.origins.get(slot)));
+ const descriptions = [];
+ if (origins.has('initial')) descriptions.push('اولیه');
+ if (origins.has('historical_candle')) descriptions.push('تاریخی');
+ note.textContent = 'تومان · قیمت پایانی' +
+  (descriptions.length ? ' · ' + descriptions.join(' و ') : '');
+ tooltip.append(note);
  tooltip.hidden = false;
  const width = $('chart-wrap').getBoundingClientRect().width;
  const tooltipWidth = tooltip.getBoundingClientRect().width;
