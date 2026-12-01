@@ -14,13 +14,13 @@
 
 ## فهرست مطالب
 
-- [اجرای سریع در مرورگر با Codespaces](#codespaces) — اجرای آزمایشی در GitHub Codespaces
-- [نصب دائمی روی VPS](#vps) — اتصال و نصب، بازکردن داشبورد، به‌روزرسانی با حفظ تاریخچه
-- [اگر صفحه یا قیمت‌ها نمایش داده نشد](#troubleshooting) — عیب‌یابی
-- [تاریخچهٔ اولیه](#initial-history) — داده‌های اولیه و برچسب‌های نمودار
-- [آزمون و تغییرات](#tests-changelog) — اجرای تست‌ها و فهرست تغییرات نسخه‌ها
-- [مجوز](#license) — مجوز MIT
-- [تکمیل تاریخچهٔ ۳۰ روز گذشته روی VPS](#backfill) — اجرای backfill پس از به‌روزرسانی
+- [اجرای سریع در مرورگر با Codespaces](#user-content-codespaces) — اجرای آزمایشی در GitHub Codespaces
+- [نصب دائمی روی VPS](#user-content-vps) — اتصال و نصب، بازکردن داشبورد، به‌روزرسانی با حفظ تاریخچه
+- [اگر صفحه یا قیمت‌ها نمایش داده نشد](#user-content-troubleshooting) — عیب‌یابی
+- [تاریخچهٔ اولیه](#user-content-initial-history) — داده‌های اولیه و برچسب‌های نمودار
+- [آزمون و تغییرات](#user-content-tests-changelog) — اجرای تست‌ها و فهرست تغییرات نسخه‌ها
+- [مجوز](#user-content-license) — مجوز MIT
+- [تکمیل تاریخچهٔ ۳۰ روز گذشته روی VPS](#user-content-backfill) — اجرای backfill پس از به‌روزرسانی
 
 <a name="codespaces"></a>
 
