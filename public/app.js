@@ -22,12 +22,12 @@ const legend = $('rate-list');
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#14b8a6',mode:'candle',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
-  {name:'قیمت تخمینی تتر بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#f0cf83',points:snapshot?.history ?? [],latest:snapshot?.latest},
-  {name:'قیمت تخمینی تتر بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#b7a0ff',points:extra.filter(p=>p.series==='eth_implied'),
+  {name:'قیمت تخمینی تتر بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#facc15',mode:'line',points:snapshot?.history ?? [],latest:snapshot?.latest},
+  {name:'قیمت تخمینی تتر بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#b7a0ff',mode:'line',points:extra.filter(p=>p.series==='eth_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')},
-  {name:'قیمت تخمینی تتر بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#ffad72',points:extra.filter(p=>p.series==='btc_implied'),
+  {name:'قیمت تخمینی تتر بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#ff5722',mode:'line',points:extra.filter(p=>p.series==='btc_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='btc_implied')}
  ];
 }
@@ -147,8 +147,11 @@ function draw() {
  const openOf = point => point.open_rate ?? point.rate;
  const highOf = point => point.high_rate ?? point.rate;
  const lowOf = point => point.low_rate ?? point.rate;
- const min=Math.min(...points.map(lowOf));
- const max=Math.max(...points.map(highOf));
+ // Candles span their low to high; lines use their closing rate only.
+ const extents = visible.flatMap(line => line.points.map(point =>
+  line.mode === 'candle' ? [lowOf(point), highOf(point)] : [point.rate, point.rate]));
+ const min=Math.min(...extents.map(extent => extent[0]));
+ const max=Math.max(...extents.map(extent => extent[1]));
  const {lo, hi, ticks} = chartScale(min, max);
  const left=Math.max(ctx.measureText(format.format(hi)).width,
   ctx.measureText(format.format(lo)).width)+10;
@@ -175,20 +178,50 @@ function draw() {
    origins: new Map(line.points.map(point => [point.slot_ms, point.data_origin]))
   }))
  };
- // Each candle: a wick from high to low and a body from open to close. Rising candles are filled, falling ones outlined.
+ // Candle series: a wick from high to low and a body from open to close. Rising candles are filled, falling ones outlined.
+ // Other series: a line through closing rates; an isolated sample is drawn as a short tick.
  for(const line of [...visible].reverse()) {
-  ctx.strokeStyle=ctx.fillStyle=line.color;ctx.lineWidth=1;
+  ctx.strokeStyle=ctx.fillStyle=line.color;
+  if (line.mode === 'candle') {
+   ctx.lineWidth=1;
+   for(const point of line.points) {
+    const x = xOf(point.slot_ms) + candleWidth / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, yOf(highOf(point)));
+    ctx.lineTo(x, yOf(lowOf(point)));
+    ctx.stroke();
+    const openY = yOf(openOf(point)), closeY = yOf(point.rate);
+    const bodyTop = Math.min(openY, closeY);
+    const bodyHeight = Math.max(1, Math.abs(closeY - openY));
+    if (point.rate >= openOf(point)) ctx.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
+    else ctx.strokeRect(x - bodyWidth / 2 + 0.5, bodyTop + 0.5, bodyWidth, bodyHeight);
+   }
+   continue;
+  }
+  ctx.lineWidth=1.5;
+  const gap = candleMs * 2;
+  ctx.beginPath();
+  let previous;
   for(const point of line.points) {
    const x = xOf(point.slot_ms) + candleWidth / 2;
-   ctx.beginPath();
-   ctx.moveTo(x, yOf(highOf(point)));
-   ctx.lineTo(x, yOf(lowOf(point)));
-   ctx.stroke();
-   const openY = yOf(openOf(point)), closeY = yOf(point.rate);
-   const bodyTop = Math.min(openY, closeY);
-   const bodyHeight = Math.max(1, Math.abs(closeY - openY));
-   if (point.rate >= openOf(point)) ctx.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
-   else ctx.strokeRect(x - bodyWidth / 2 + 0.5, bodyTop + 0.5, bodyWidth, bodyHeight);
+   const y = yOf(point.rate);
+   if (previous != null && point.slot_ms - previous <= gap) ctx.lineTo(x, y);
+   else ctx.moveTo(x, y);
+   previous = point.slot_ms;
+  }
+  ctx.stroke();
+  for (let index = 0; index < line.points.length; index++) {
+   const point = line.points[index];
+   const connectedBefore = index > 0 && point.slot_ms - line.points[index - 1].slot_ms <= gap;
+   const connectedAfter = index + 1 < line.points.length && line.points[index + 1].slot_ms - point.slot_ms <= gap;
+   if (!connectedBefore && !connectedAfter) {
+    const x = xOf(point.slot_ms) + candleWidth / 2;
+    const y = yOf(point.rate);
+    ctx.beginPath();
+    ctx.moveTo(Math.max(left, x - 4), y);
+    ctx.lineTo(Math.min(left + plotWidth, x + 4), y);
+    ctx.stroke();
+   }
   }
  }
 }
