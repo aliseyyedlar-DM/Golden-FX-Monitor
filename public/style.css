@@ -92,3 +92,11 @@ select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
 }
 #chart-tooltip strong { display: block; margin-bottom: 8px; font-weight: 600; }
 .tooltip-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+
+.rate-list { display: grid; gap: 20px; }
+.rate-item { min-width: 0; }
+.rate-label { font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }
+.rate-detail { margin-top: 4px; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.rate-number { color: #f5f4e9; font-weight: 600; }
+.rate-item:first-child .rate-number { font-size: 1.65rem; }
+#status:not(:empty), #initial-data-note:not([hidden]) { margin-top: 16px; }

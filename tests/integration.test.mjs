@@ -6,7 +6,7 @@ import childProcess from 'node:child_process';
 import http from 'node:http';
 import {syncBuiltinESMExports} from 'node:module';
 
-test('SQLite history, hourly collection, retries, manual fallback and API ranges', async () => {
+test('SQLite history, half-hour collection, retries, manual fallback and API ranges', async () => {
   const database = new DatabaseSync(':memory:');
   const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
   database.exec(schema.replace("'usdt_direct','eth_implied','btc_implied'", "'usdt_direct','eth_implied'"));
@@ -21,7 +21,7 @@ test('SQLite history, hourly collection, retries, manual fallback and API ranges
   const originalServer = http.createServer;
   const originalFetch = globalThis.fetch;
   const now = Date.now();
-  const hour = 3600000;
+  const hour = 1800000;
   const slot = Math.floor(now / hour) * hour;
   let handler;
   let queryOptions;
@@ -83,6 +83,7 @@ test('SQLite history, hourly collection, retries, manual fallback and API ranges
     assert.ok(queryOptions.maxBuffer > Buffer.byteLength(JSON.stringify(largeRows)));
 
     let localGoldFails = false;
+    let oldTrade = false;
     globalThis.fetch = async url => {
       const symbol = new URL(url).searchParams.get('symbol');
       if (localGoldFails && symbol === 'XAUTTMN') throw new Error('local source unavailable');
@@ -90,7 +91,7 @@ test('SQLite history, hourly collection, retries, manual fallback and API ranges
         XAUTUSDT: '4000', XAUTTMN: '1200000000', USDTTMN: '300000',
         ETHTMN: '600000000', ETHUSDT: '2000', BTCTMN: '18000000000', BTCUSDT: '60000'
       };
-      const observed = Date.now() - 1000;
+      const observed = oldTrade && symbol.endsWith('TMN') ? Date.now() - 12 * 3600000 : Date.now() - 1000;
       return {
         ok: true,
         json: async () => symbol.endsWith('TMN') ?
@@ -113,6 +114,19 @@ test('SQLite history, hourly collection, retries, manual fallback and API ranges
     const manual = database.prepare('SELECT * FROM samples WHERE slot_ms=?').get(slot);
     assert.equal(manual.local_source, 'manual');
     assert.equal(manual.rate, 300000);
+
+    database.prepare('DELETE FROM samples WHERE slot_ms=?').run(slot);
+    database.prepare('DELETE FROM additional_rates WHERE slot_ms=?').run(slot);
+    localGoldFails = false;
+    oldTrade = true;
+    await import('../collect.mjs?old-trades');
+    const oldGold = database.prepare('SELECT * FROM samples WHERE slot_ms=?').get(slot);
+    const oldDirect = database.prepare("SELECT * FROM additional_rates WHERE slot_ms=? AND series='usdt_direct'").get(slot);
+    assert.ok(oldGold.collected_ms - oldGold.local_ms > 11 * 3600000);
+    assert.ok(oldDirect.collected_ms - oldDirect.local_ms > 11 * 3600000);
+    assert.equal(oldDirect.rate, 300000);
+    assert.equal(oldGold.rate, 300000);
+
   } finally {
     childProcess.execFileSync = originalExecute;
     http.createServer = originalServer;
@@ -121,3 +135,4 @@ test('SQLite history, hourly collection, retries, manual fallback and API ranges
     database.close();
   }
 });
+

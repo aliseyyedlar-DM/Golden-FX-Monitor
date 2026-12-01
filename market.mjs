@@ -20,33 +20,34 @@ export function utcTime(value) {
   return time;
 }
 
-export function validateQuote({ price, time, unit }, allowedUnits, now) {
+export function validateQuote({ price, time, unit }, allowedUnits, now, {allowStale = false} = {}) {
   if (!allowedUnits.includes(unit)) throw new Error('واحد قیمت نامعتبر است');
-  if (!Number.isSafeInteger(time) || time <= 0 || time > now || now - time > WINDOW)
-    throw new Error('زمان قیمت خارج از بازهٔ پنج‌دقیقه‌ای است');
+  if (!Number.isSafeInteger(time) || time <= 0 || time > now || (!allowStale && now - time > WINDOW))
+    throw new Error('زمان قیمت نامعتبر یا خارج از بازهٔ مجاز است');
   return { price: positiveDecimal(price), time, unit };
 }
 
-export function parseBinance(payload, now) {
+export function parseBinance(payload, now, options) {
   if (!Array.isArray(payload) || payload.length !== 1) throw new Error('پاسخ بایننس نامعتبر است');
-  return validateQuote({ ...payload[0], unit: 'USDT' }, ['USDT'], now);
+  return validateQuote({ ...payload[0], unit: 'USDT' }, ['USDT'], now, options);
 }
 
-export function parseWallex(payload, now) {
+export function parseWallex(payload, now, options) {
   const trades = payload?.result?.latestTrades;
   if (payload?.success !== true || !Array.isArray(trades) || !trades.length)
     throw new Error('پاسخ والکس نامعتبر است');
   const trade = trades[0];
   if (trade?.symbol !== 'XAUTTMN') throw new Error('نماد والکس نامعتبر است');
-  return validateQuote({ price: trade.price, time: utcTime(trade.timestamp), unit: 'IRT' }, ['IRT'], now);
+  return validateQuote({ price: trade.price, time: utcTime(trade.timestamp), unit: 'IRT' }, ['IRT'], now, options);
 }
 
-export function calculate(local, global, now) {
-  const a = validateQuote(local, ['IRT', 'IRR'], now);
-  const b = validateQuote(global, ['USDT'], now);
-  if (Math.abs(a.time - b.time) > WINDOW) throw new Error('اختلاف زمان قیمت‌ها بیش از حد مجاز است');
+export function calculate(local, global, now, options = {}) {
+  const a = validateQuote(local, ['IRT', 'IRR'], now, options);
+  const b = validateQuote(global, ['USDT'], now, options);
+  if (!options.allowStale && Math.abs(a.time - b.time) > WINDOW) throw new Error('اختلاف زمان قیمت‌ها بیش از حد مجاز است');
   const localIrt = a.unit === 'IRR' ? a.price / 10 : a.price;
   const rate = localIrt / b.price;
   if (!Number.isFinite(rate) || rate <= 0) throw new Error('نرخ ضمنی نامعتبر است');
   return { localIrt, rate };
 }
+

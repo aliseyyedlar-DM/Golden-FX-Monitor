@@ -33,17 +33,17 @@ const server = http.createServer(async (request,response) => {
    const duration = ranges[range] * 86400000;
    const start = now - duration;
    const latest = query('SELECT * FROM samples ORDER BY slot_ms DESC LIMIT 1;')[0] ?? null;
-   const history = query(`SELECT CAST(slot_ms / 3600000 AS INTEGER) * 3600000 AS slot_ms, rate
+   const history = query(`SELECT CAST(slot_ms / 1800000 AS INTEGER) * 1800000 AS slot_ms, rate
     FROM samples WHERE slot_ms IN (
      SELECT MAX(slot_ms) FROM samples WHERE slot_ms BETWEEN ${start} AND ${now}
-     GROUP BY CAST(slot_ms / 3600000 AS INTEGER)
+     GROUP BY CAST(slot_ms / 1800000 AS INTEGER)
     ) ORDER BY slot_ms;`);
    const collector = query('SELECT attempted_ms,status FROM collector_status WHERE id=1;')[0] ?? null;
-   const additionalHistory = query(`SELECT CAST(a.slot_ms / 3600000 AS INTEGER) * 3600000 AS slot_ms, a.series, a.rate
+   const additionalHistory = query(`SELECT CAST(a.slot_ms / 1800000 AS INTEGER) * 1800000 AS slot_ms, a.series, a.rate
     FROM additional_rates a JOIN (
      SELECT series, MAX(slot_ms) AS last_slot FROM additional_rates
      WHERE slot_ms BETWEEN ${start} AND ${now}
-     GROUP BY series, CAST(slot_ms / 3600000 AS INTEGER)
+     GROUP BY series, CAST(slot_ms / 1800000 AS INTEGER)
     ) b ON a.series = b.series AND a.slot_ms = b.last_slot
     ORDER BY slot_ms, a.series;`);
    const additionalLatest = query('SELECT a.* FROM additional_rates a WHERE a.slot_ms=(SELECT MAX(b.slot_ms) FROM additional_rates b WHERE b.series=a.series);');
@@ -62,3 +62,4 @@ const server = http.createServer(async (request,response) => {
  }
 });
 server.listen(3080,process.env.GOLD_FX_HOST || '127.0.0.1',()=>console.log('داشبورد روی پورت داخلی ۳۰۸۰ آماده است'));
+

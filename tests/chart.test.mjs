@@ -3,8 +3,8 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 test('BTC single sample, four-rate tooltip and keyboard navigation', async () => {
-const now=Date.now(), hour=3600000, slot=Math.floor(now/hour)*hour;
-const nodes=new Map(), strokes=[];
+const now=Date.now(), hour=1800000, slot=Math.floor(now/hour)*hour;
+const nodes=new Map(), strokes=[]; const intervals=[];
 const ctx={
  path:[], scale(){}, measureText(){return {width:65}}, fillText(){},fillRect(){},
  beginPath(){this.path=[]},moveTo(x,y){this.path.push([x,y])},
@@ -41,11 +41,16 @@ const fixture={
   ...history.map(p=>({...p,series:'eth_implied',rate:p.rate+100})),
   {slot_ms:slot,series:'btc_implied',rate:302000,data_origin:'initial'}
  ],
- additionalLatest:['usdt_direct','eth_implied','btc_implied'].map(series=>({...latest,series,data_origin:series==='btc_implied'?'initial':'database'}))
+ additionalLatest:['usdt_direct','eth_implied','btc_implied'].map(series=>({
+  ...latest, series,
+  local_ms: series === 'usdt_direct' ? now - 12 * 3600000 : now - 2 * 60000,
+  global_ms: series === 'usdt_direct' ? null : now - 2 * 60000,
+  data_origin:series==='btc_implied'?'initial':'database'
+ }))
 };
 const context={
  document,Intl,Date,performance,devicePixelRatio:1,console,AbortSignal,
- navigator:{},setInterval(){},window:{addEventListener(){}},
+ navigator:{},setInterval(callback,delay){intervals.push(delay);},window:{addEventListener(){}},
  fetch:async()=>({ok:true,json:async()=>fixture})
 };
 vm.createContext(context);
@@ -67,8 +72,17 @@ assert.equal(vm.runInContext('hoveredSlot',context),slot);
 chart.pointerleave();
 assert.equal(nodes.get('chart-tooltip').hidden,true);
 assert.equal(nodes.get('chart-cursor').hidden,true);
+
+const rateList = nodes.get('rate-list');
+assert.equal(rateList.children.length, 4);
+const directDetail = rateList.children[0].children[1];
+assert.equal(directDetail.children[2].textContent, 'آخرین قیمت معتبر');
+const ethDetail = rateList.children[2].children[1];
+assert.equal(ethDetail.children[2].textContent, '۲ دقیقه پیش');
+assert.ok(intervals.includes(1800000));
 console.log('PASS: isolated BTC line, tooltip with four series, missing-hour handling, keyboard navigation and pointer cleanup.');
 
 
 });
+
 

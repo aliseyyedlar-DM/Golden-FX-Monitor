@@ -4,7 +4,8 @@ const time = new Intl.DateTimeFormat('fa-IR', {
  timeZone:'Asia/Tehran',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'
 });
 const HOUR = 3600000;
-const FRESHNESS = HOUR + 300000;
+const INTERVAL = 1800000;
+const FRESHNESS = 300000;
 const ranges = {day: 'روزانه', week: 'هفتگی', month: 'ماهانه', year: 'سالانه'};
 const axisTime = new Intl.DateTimeFormat('fa-IR', {
  timeZone: 'Asia/Tehran', year: 'numeric', month: 'short', day: 'numeric',
@@ -15,9 +16,7 @@ let requestId = 0;
 let snapshot, receivedAt=0, unreachable=false;
 let chartState;
 let hoveredSlot;
-const legend=document.createElement('div');
-legend.style.cssText='display:grid;gap:10px;margin-top:18px;font-size:14px';
-$('status').after(legend);
+const legend = $('rate-list');
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
@@ -32,7 +31,7 @@ function lines() {
 }
 function renderStatus() {
  $('export-json').disabled = !snapshot || snapshot.range !== selectedRange;
- const now=snapshot ? snapshot.now+performance.now()-receivedAt : 0;
+ const now = snapshot ? snapshot.now + performance.now() - receivedAt : 0;
  const initialVisible = [
   ...(snapshot?.history ?? []),
   ...(snapshot?.additionalHistory ?? []),
@@ -40,44 +39,47 @@ function renderStatus() {
  ].some(row => row.data_origin === 'initial');
  $('initial-data-note').hidden = !initialVisible;
  legend.replaceChildren();
- for(const line of lines()) {
-  const row=document.createElement('div');
-  const label=document.createElement('span');
-  label.style.color=line.color;
-  label.textContent = '● ' + line.name + ' ';
+
+ for (const line of lines()) {
+  const item = document.createElement('div');
+  item.className = 'rate-item';
+  const heading = document.createElement('div');
+  heading.className = 'rate-label';
+  heading.style.color = line.color;
+  const name = document.createElement('span');
+  name.textContent = line.name;
   const symbol = document.createElement('bdi');
   symbol.dir = 'ltr';
   symbol.textContent = line.symbol;
-  label.append(symbol);
-  row.append(label);
+  heading.append(name, ' ', symbol);
+
+  const detail = document.createElement('div');
+  detail.className = 'rate-detail';
+  const value = document.createElement('span');
+  value.className = 'rate-number';
+  const ageLabel = document.createElement('span');
+  ageLabel.className = 'meta';
   const quote = line.latest;
+
   if (quote) {
    const observed = Math.min(quote.local_ms, quote.global_ms ?? quote.local_ms);
-   row.append(' برابر با ' + format.format(quote.rate) + ' تومان');
-   row.title = 'زمان قیمت: ' + time.format(observed);
-   if (quote.data_origin === 'initial') row.append(' · تاریخچهٔ اولیه');
-   if (unreachable || now - observed > FRESHNESS) {
-    row.append(' · آخرین قیمت معتبر');
-   }
+   const age = Math.max(0, now - observed);
+   value.textContent = format.format(quote.rate) + ' تومان';
+   ageLabel.textContent = unreachable || age > FRESHNESS || quote.data_origin === 'initial'
+    ? 'آخرین قیمت معتبر'
+    : age < 60000 ? 'لحظاتی پیش' : format.format(Math.floor(age / 60000)) + ' دقیقه پیش';
+   item.title = 'زمان آخرین معامله: ' + axisTime.format(observed);
   } else {
-   row.append(' · در انتظار دادهٔ معتبر');
+   value.textContent = '—';
+   ageLabel.textContent = 'در انتظار دادهٔ معتبر';
   }
-  legend.append(row);
- }
 
- const direct = snapshot?.additionalLatest?.find(point => point.series === 'usdt_direct');
- if (!direct) {
-  $('status').textContent = unreachable
-   ? 'ارتباط با داشبورد برقرار نیست؛ تلاش دوباره…'
-   : 'در انتظار اولین قیمت معتبر تتر.';
-  return;
+  detail.append(value, ' · ', ageLabel);
+  item.append(heading, detail);
+  legend.append(item);
  }
- const expired = now - direct.local_ms > FRESHNESS;
- const label = direct.data_origin === 'initial' ? 'تاریخچهٔ اولیه' :
-  expired || unreachable ? 'آخرین قیمت معتبر' : 'ثبت‌شده';
- $('status').textContent = label + ' · ' + time.format(direct.local_ms) +
-  (unreachable ? ' · ارتباط برقرار نیست.' : '');
-
+ $('status').textContent = unreachable ? 'ارتباط با داشبورد برقرار نیست؛ تلاش دوباره…' : '';
+ $('status').hidden = !unreachable;
 }
 function chartScale(min, max) {
  const targetStep = Math.max(1, (max - min) / 3);
@@ -147,7 +149,7 @@ function draw() {
   let previous;
   for(const point of line.points) {
    const [x,y]=position(point);
-   if(previous!=null && point.slot_ms-previous===HOUR)ctx.lineTo(x,y);
+   if(previous!=null && point.slot_ms > previous && point.slot_ms - previous <= HOUR)ctx.lineTo(x,y);
    else ctx.moveTo(x,y);
    previous=point.slot_ms;
   }
@@ -157,8 +159,8 @@ function draw() {
    const point = line.points[index];
    const previousPoint = line.points[index - 1];
    const nextPoint = line.points[index + 1];
-   const connectedBefore = previousPoint && point.slot_ms - previousPoint.slot_ms === HOUR;
-   const connectedAfter = nextPoint && nextPoint.slot_ms - point.slot_ms === HOUR;
+   const connectedBefore = previousPoint && point.slot_ms - previousPoint.slot_ms <= HOUR;
+   const connectedAfter = nextPoint && nextPoint.slot_ms - point.slot_ms <= HOUR;
    if (!connectedBefore && !connectedAfter) {
     const [x, y] = position(point);
     ctx.beginPath();
@@ -252,8 +254,6 @@ async function refresh() {
   snapshot = data;
   receivedAt = performance.now();
   unreachable = false;
-  const direct = snapshot.additionalLatest?.find(point => point.series === 'usdt_direct');
-  $('rate').textContent = direct ? format.format(direct.rate) : '—';
   draw();
  } catch {
   if (currentRequest !== requestId) return;
@@ -299,8 +299,9 @@ $('time-range').addEventListener('change', event => {
 });
 document.fonts?.ready.then(draw);
 refresh();
-setInterval(refresh,60000);
+setInterval(refresh,INTERVAL);
 setInterval(renderStatus,10000);
 window.addEventListener('resize',draw);
 window.addEventListener('online',refresh);
 navigator.serviceWorker?.register('./sw.js').catch(console.warn);
+

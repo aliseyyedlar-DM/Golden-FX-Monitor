@@ -39,3 +39,16 @@ test('checks the exact local symbol and market response format', () => {
   assert.throws(() => parseBinance({price: '4000'}, now));
   assert.equal(parseBinance([{price: '4000', time: now}], now).price, 4000);
 });
+
+
+test('last-trade mode accepts old quotes while retaining units and original timestamps', () => {
+  const options = {allowStale: true};
+  const oldTime = now - 12 * 3600000;
+  const local = {price: '1200000000', time: oldTime, unit: 'IRT'};
+  assert.equal(validateQuote(local, ['IRT'], now, options).time, oldTime);
+  assert.equal(calculate(local, globalQuote, now, options).rate, 300000);
+  assert.equal(parseBinance([{price: '4000', time: oldTime}], now, options).time, oldTime);
+  assert.throws(() => validateQuote({...local, time: now + 1}, ['IRT'], now, options));
+  assert.throws(() => validateQuote({...local, unit: 'USD'}, ['IRT'], now, options));
+  assert.throws(() => validateQuote({...local, price: 'NaN'}, ['IRT'], now, options));
+});

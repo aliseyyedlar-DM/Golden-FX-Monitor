@@ -13,11 +13,10 @@
 <body>
 <main>
   <header><h1><span dir="ltr">Golden-FX-Monitor</span> <small><span dir="ltr">0.5-beta</span></small></h1></header>
-  <section class="card" aria-labelledby="rate-title">
-    <h2 id="rate-title">قیمت مستقیم تتر</h2>
-    <div class="headline"><span id="rate">—</span> <span class="unit">تومان</span></div>
+  <section class="card" aria-label="قیمت‌های تتر">
+    <div id="rate-list" class="rate-list"></div>
+    <p id="status" role="status">در حال دریافت قیمت‌ها…</p>
     <p id="initial-data-note" class="meta" hidden>بخشی از داده‌های نمایش‌داده‌شده از تاریخچهٔ اولیهٔ پروژه است.</p>
-    <p id="status" role="status">در حال دریافت تاریخچهٔ قیمت…</p>
   </section>
   <section class="card" aria-labelledby="history-title">
     <div class="chart-header">
@@ -44,8 +43,9 @@
     </div>
     <div id="axis" hidden><span>۲۴ ساعت پیش</span><span>۱۲ ساعت پیش</span><span>اکنون</span></div>
   </section>
-  <footer>ثبت هر ساعت · زمان‌ها به وقت تهران</footer>
+  <footer>ثبت هر نیم ساعت · زمان‌ها به وقت تهران</footer>
 </main>
 </body>
 </html>
+
 

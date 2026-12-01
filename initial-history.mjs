@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 const initial = JSON.parse(await readFile(
   new URL('./data/default-history.json', import.meta.url), 'utf8'
 ));
-const HOUR = 3600000;
+const INTERVAL = 1800000;
 
 export function withInitialHistory(data) {
   const start = data.now - data.duration;
@@ -13,7 +13,7 @@ export function withInitialHistory(data) {
       ...initialRows.map(row => ({...row, data_origin: 'initial'})),
       ...currentRows.map(row => ({...row, data_origin: 'database'}))
     ]) {
-      const slot = Math.floor(row.slot_ms / HOUR) * HOUR;
+      const slot = Math.floor(row.slot_ms / INTERVAL) * INTERVAL;
       if (slot < start || slot > data.now) continue;
       const key = additional ? slot + ':' + row.series : slot;
       rows.set(key, { ...row, slot_ms: slot });
@@ -48,3 +48,4 @@ export function withInitialHistory(data) {
     initial_data_exported_at: initial.exported_at
   };
 }
+

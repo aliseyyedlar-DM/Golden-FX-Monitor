@@ -6,8 +6,9 @@ async function get(url) {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
-const HOUR = 3600000;
-const slot = Math.floor(Date.now() / HOUR) * HOUR;
+const INTERVAL = 1800000;
+const LAST_TRADE = {allowStale: true};
+const slot = Math.floor(Date.now() / INTERVAL) * INTERVAL;
 const responses = await Promise.allSettled([
   get(BINANCE), get(WALLEX),
   get('https://api.wallex.ir/v1/trades?symbol=USDTTMN'),
@@ -25,21 +26,21 @@ function localTrade(index, symbol) {
   const payload = result(index);
   const trade = payload?.result?.latestTrades?.[0];
   if (payload?.success !== true || trade?.symbol !== symbol) throw new Error('نماد بازار والکس نامعتبر است');
-  return validateQuote({ price: trade.price, time: utcTime(trade.timestamp), unit: 'IRT' }, ['IRT'], Date.now());
+  return validateQuote({ price: trade.price, time: utcTime(trade.timestamp), unit: 'IRT' }, ['IRT'], Date.now(), LAST_TRADE);
 }
 
 let status = 'ok';
 let global, local, sample;
 let source = 'wallex';
 try {
-  global = parseBinance(result(0), Date.now());
+  global = parseBinance(result(0), Date.now(), LAST_TRADE);
 } catch (error) {
   status = 'global_unavailable';
   console.error('تترگلد بایننس', error.message);
 }
 if (global) {
   try {
-    local = parseWallex(result(1), Date.now());
+    local = parseWallex(result(1), Date.now(), LAST_TRADE);
   } catch (error) {
     console.error('تترگلد والکس', error.message);
     source = 'manual';
@@ -51,7 +52,7 @@ if (global) {
     } catch { status = 'local_unavailable'; }
   }
   if (local) {
-    try { sample = calculate(local, global, Date.now()); }
+    try { sample = calculate(local, global, Date.now(), LAST_TRADE); }
     catch { status = 'quotes_invalid'; }
   }
 }
@@ -81,16 +82,17 @@ try {
 } catch (error) { console.error('usdt_direct:', error.message); }
 try {
   const eth = localTrade(3, 'ETHTMN');
-  const globalEth = parseBinance(result(4), Date.now());
-  const { rate } = calculate(eth, globalEth, Date.now());
+  const globalEth = parseBinance(result(4), Date.now(), LAST_TRADE);
+  const { rate } = calculate(eth, globalEth, Date.now(), LAST_TRADE);
   save('eth_implied', eth, globalEth, rate);
 } catch (error) { console.error('eth_implied:', error.message); }
 
 try {
   const btc = localTrade(5, 'BTCTMN');
-  const globalBtc = parseBinance(result(6), Date.now());
-  const { rate } = calculate(btc, globalBtc, Date.now());
+  const globalBtc = parseBinance(result(6), Date.now(), LAST_TRADE);
+  const { rate } = calculate(btc, globalBtc, Date.now(), LAST_TRADE);
   save('btc_implied', btc, globalBtc, rate);
 } catch (error) {
   console.error('نرخ ضمنی بیت‌کوین', error.message);
 }
+
