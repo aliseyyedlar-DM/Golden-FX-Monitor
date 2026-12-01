@@ -56,7 +56,8 @@ const context={
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('public/app.js','utf8'),context);
 await new Promise(resolve=>setImmediate(resolve));
-assert.ok(rects.some(r=>r.color==='#ffad72' && r.h>=1 && r.w>=1),'isolated BTC visible as a flat candle');
+assert.ok(rects.some(r=>r.color==='#009688' && r.h>=1 && r.w>=1),'direct USDT drawn as a flat candle');
+assert.ok(strokes.some(s=>s.color==='#ff5722' && s.path.length===2 && s.path[0][0]!==s.path[1][0]),'isolated BTC drawn as a short line');
 vm.runInContext('showChartHover('+slot+')',context);
 let tooltip=nodes.get('chart-tooltip');
 assert.equal(tooltip.hidden,false);
@@ -81,11 +82,11 @@ const ethDetail = rateList.children[2].children[1];
 assert.equal(ethDetail.children[2].textContent, '۲ دقیقه پیش');
 assert.ok(intervals.includes(300000));
 const rateList2 = nodes.get('rate-list');
-const before = rects.length;
+const before = strokes.length;
 rateList2.children[3].click();
 assert.ok(rateList2.children[3].className.includes('is-hidden'));
-assert.ok(rects.slice(before).length > 0, 'remaining series still drawn');
-assert.ok(!rects.slice(before).some(r=>r.color==='#ffad72'), 'hidden BTC candles not drawn');
+assert.ok(strokes.slice(before).length > 0, 'remaining series still drawn');
+assert.ok(!strokes.slice(before).some(s=>s.color==='#ff5722'), 'hidden BTC line not drawn');
 console.log('PASS: candle rendering, tooltip with four series, legend toggle, keyboard navigation and pointer cleanup.');
 
 
