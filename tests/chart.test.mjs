@@ -61,12 +61,14 @@ assert.ok(strokes.some(s=>s.color==='#ff5722' && s.path.length===2 && s.path[0][
 vm.runInContext('showChartHover('+slot+')',context);
 let tooltip=nodes.get('chart-tooltip');
 assert.equal(tooltip.hidden,false);
+assert.equal(tooltip.children[5].textContent,'تومان · قیمت پایانی · اولیه');
+assert.ok(!tooltip.children[0].textContent.includes('تومان'));
 assert.equal(nodes.get('initial-data-note').hidden,false);
-assert.equal(tooltip.children.length,5);
-assert.equal(tooltip.children[4].children[0].textContent,'قیمت تخمینی تتر بر اساس بیت کوین');
-assert.equal(tooltip.children[4].children[1].textContent,new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(302000)+' · اولیه');
+assert.equal(tooltip.children.length,6);
+assert.equal(tooltip.children[4].children[0].textContent,'بیت‌کوین');
+assert.equal(tooltip.children[4].children[1].textContent,new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(302000));
 vm.runInContext('showChartHover('+(slot-hour)+')',context);
-assert.equal(tooltip.children[4].children[1].textContent,'داده ثبت نشده');
+assert.equal(tooltip.children[4].children[1].textContent,'—');
 const chart=nodes.get('chart');
 chart.keydown({key:'ArrowRight',preventDefault(){}});
 assert.equal(vm.runInContext('hoveredSlot',context),slot);
