@@ -106,8 +106,6 @@ backup="/var/lib/gold-fx/history-$(date +%Y%m%d-%H%M%S).db"
 runuser -u goldfx -- sqlite3 /var/lib/gold-fx/history.db ".backup '$backup'"
 git -C /opt/gold-fx pull --ff-only
 runuser -u goldfx -- node -e "import('/opt/gold-fx/db.mjs')"
-# بازسازی تاریخچهٔ ۳۰ روزه با کندل‌های کامل؛ چند دقیقه طول می‌کشد
-runuser -u goldfx -- node /opt/gold-fx/backfill.mjs
 install -m 644 /opt/gold-fx/systemd/gold-fx-* /etc/systemd/system/
 systemctl daemon-reload
 systemctl start gold-fx-web.service
