@@ -1,0 +1,107 @@
+@font-face {
+ font-family: Vazirmatn;
+ src: url('./fonts/Vazirmatn-Regular.ttf') format('truetype');
+ font-style: normal;
+ font-weight: 400 600;
+ font-display: swap;
+}
+@font-face {
+ font-family: Vazirmatn;
+ src: url('./fonts/Vazirmatn-Bold.ttf') format('truetype');
+ font-style: normal;
+ font-weight: 650 900;
+ font-display: swap;
+}
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#111713;color:#f5f4e9}
+body{margin:0}
+main{width:min(100% - 32px,720px);margin:clamp(24px,7vh,76px) auto}
+h1{font-size:clamp(1.35rem,5vw,1.8rem);margin:0 0 24px;letter-spacing:-.035em}
+small{font-size:.72rem;font-weight:600;color:#dfc17a;vertical-align:middle;margin-inline-start:8px}
+.card{background:#19221c;border:1px solid #344136;border-radius:18px;padding:clamp(16px,4vw,30px);margin-bottom:14px}
+h2,dt{font-size:.9rem;font-weight:600;color:#c2cdbf;margin:0}
+.headline{margin:6px 0;color:#f0cf83;font-variant-numeric:tabular-nums}
+#rate{font-size:clamp(2.25rem,9vw,4.25rem);font-weight:650;letter-spacing:-.05em}
+.unit,.meta,footer,#axis{font-size:.79rem;color:#b8c4b7}
+#status,#empty{font-size:.9rem;color:#d3dbce;margin:0}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:16px;border-top:1px solid #344136;padding-top:16px;margin:16px 0 0}
+dd{margin:3px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+canvas{width:100%;height:clamp(135px,34vw,215px);margin-top:12px;display:block}
+#axis{display:flex;justify-content:space-between}
+#empty{margin-top:12px}
+footer{padding:4px 2px}
+[hidden]{display:none!important}
+
+
+:root { font-family: Vazirmatn, Tahoma, sans-serif; line-height: 1.8; }
+h1, #rate { letter-spacing: normal; }
+#axis { direction: ltr; }
+canvas { direction: ltr; }
+
+.headline { color: #fff; }
+.chart-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.range-control { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: #c2cdbf; }
+select { font: inherit; color: #f5f4e9; background: #111713; border: 1px solid #526050; border-radius: 8px; min-height: 44px; padding: 6px 10px; }
+select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
+
+#axis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+#axis span:first-child { text-align: left; }
+#axis span:last-child { text-align: right; }
+
+#export-json {
+ font: inherit;
+ font-size: .85rem;
+ color: #f5f4e9;
+ background: #111713;
+ border: 1px solid #526050;
+ border-radius: 8px;
+ min-height: 44px;
+ padding: 6px 12px;
+ cursor: pointer;
+}
+#export-json:hover:not(:disabled) { border-color: #f0cf83; }
+#export-json:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
+#export-json:disabled { opacity: .5; cursor: default; }
+#export-status { margin: 10px 0 0; }
+#export-status:empty { display: none; }
+
+
+#chart-wrap { position: relative; }
+#chart { margin-top: 12px; cursor: crosshair; }
+#chart:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
+#chart-cursor {
+ position: absolute;
+ top: 10px;
+ bottom: 10px;
+ width: 1px;
+ background: #c8d0c2;
+ pointer-events: none;
+}
+#chart-tooltip {
+ position: absolute;
+ top: 12px;
+ z-index: 2;
+ width: min(240px, 100%);
+ padding: 12px;
+ background: #111713;
+ border: 1px solid #526050;
+ border-radius: 10px;
+ box-shadow: 0 6px 22px #0005;
+ font-size: .78rem;
+ pointer-events: none;
+}
+#chart-tooltip strong { display: block; margin-bottom: 8px; font-weight: 600; }
+.tooltip-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; margin-top: 6px; align-items: baseline; }
+.tooltip-row > span:last-child { white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; font-weight: 600; }
+.tooltip-note { margin-top: 10px; padding-top: 7px; border-top: 1px solid #344136; color: #b8c4b7; font-size: .72rem; }
+
+.rate-list { display: grid; gap: 20px; }
+.rate-item { min-width: 0; }
+.rate-label { font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }
+.rate-detail { margin-top: 4px; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.rate-number { color: #f5f4e9; font-weight: 600; }
+.rate-item:first-child .rate-number { font-size: 1.65rem; }
+#status:not(:empty), #initial-data-note:not([hidden]) { margin-top: 16px; }
+
+.rate-item{cursor:pointer}
+.rate-item.is-hidden{opacity:.45}
