@@ -1,0 +1,73 @@
+name: Refresh data and deploy Pages
+
+# Collects the latest Wallex/Binance quotes every 15 minutes (offset from the top of the hour; GitHub may delay
+# scheduled runs), merges them into the history stored with the previous deployment, and deploys the static dashboard
+# with the official Pages artifact flow. Pushes made with GITHUB_TOKEN do not trigger branch-based Pages builds,
+# so nothing is committed back to a branch: the deployed artifact itself carries the data (data/store.json).
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'pages/**'
+      - '.github/workflows/pages-refresh.yml'
+
+# One run at a time, queued in order, never cancelled mid-update, so two runs cannot overwrite each other's history.
+concurrency:
+  group: pages-refresh
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Focused tests
+        run: node --test tests/pages.test.mjs
+      - name: Allow bootstrap only before the first successful deployment
+        id: seed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          count=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/pages-refresh.yml/runs?status=success&per_page=1" | node -e "process.stdout.write(String(JSON.parse(require('fs').readFileSync(0)).total_count))")
+          echo "successful earlier runs: $count"
+          if [ "$count" = "0" ]; then echo "allow=true" >> "$GITHUB_OUTPUT"; else echo "allow=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Refresh data and build site
+        run: >
+          node pages/refresh.mjs --out site --seed pages/seed-store.json
+          --previous-url "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data/store.json"
+          --allow-seed ${{ steps.seed.outputs.allow }}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: site
+
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

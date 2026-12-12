@@ -6,7 +6,9 @@ const time = new Intl.DateTimeFormat('fa-IR', {
 const HOUR = 3600000;
 const CANDLE = 1800000;
 const REFRESH = 300000;
-const FRESHNESS = 300000;
+const STATIC = document.querySelector?.('meta[name="data-source"]')?.content === 'static';
+const FRESHNESS = STATIC ? 3000000 : 300000;
+const STALE_REFRESH = 3000000;
 const ranges = {day: 'روزانه', week: 'هفتگی', month: 'ماهانه', year: 'سالانه'};
 const axisTime = new Intl.DateTimeFormat('fa-IR', {
  timeZone: 'Asia/Tehran', year: 'numeric', month: 'short', day: 'numeric',
@@ -31,9 +33,24 @@ function lines() {
    latest:snapshot?.additionalLatest?.find(p=>p.series==='btc_implied')}
  ];
 }
+// Static (GitHub Pages) mode: say when the data was last refreshed and whether it is stale or partial.
+function renderFreshness(now) {
+ const note = $('freshness');
+ const refreshInfo = snapshot?.refresh;
+ if (!STATIC || !refreshInfo) { note.hidden = true; return; }
+ const age = Math.max(0, now - refreshInfo.updated_ms);
+ const minutes = Math.floor(age / 60000);
+ const parts = ['آخرین به‌روزرسانی داده: ' + axisTime.format(refreshInfo.updated_ms) +
+  (minutes < 1 ? ' (لحظاتی پیش)' : ' (' + format.format(minutes) + ' دقیقه پیش)')];
+ const failed = Object.entries(refreshInfo.series ?? {}).filter(([, state]) => state !== 'ok').length;
+ if (age > STALE_REFRESH) parts.push('هشدار: به‌روزرسانی خودکار با تأخیر یا خطا مواجه شده و داده‌ها قدیمی‌اند.');
+ if (refreshInfo.status !== 'ok' || failed) parts.push('در آخرین اجرا ' + format.format(failed) + ' منبع در دسترس نبود؛ آخرین مقدار معتبر نگه داشته شده است.');
+ note.textContent = parts.join(' · ');
+ note.hidden = false;
+}
 function renderStatus() {
  $('export-json').disabled = !snapshot || snapshot.range !== selectedRange;
- const now = snapshot ? snapshot.now + performance.now() - receivedAt : 0;
+ const now = snapshot ? (STATIC ? Date.now() : snapshot.now + performance.now() - receivedAt) : 0;
  const initialVisible = [
   ...(snapshot?.history ?? []),
   ...(snapshot?.additionalHistory ?? []),
@@ -92,6 +109,7 @@ function renderStatus() {
   item.append(heading, detail);
   legend.append(item);
  }
+ renderFreshness(now);
  $('status').textContent = unreachable ? 'ارتباط با داشبورد برقرار نیست؛ تلاش دوباره…' : '';
  $('status').hidden = !unreachable;
 }
@@ -311,7 +329,7 @@ $('chart').addEventListener('keydown', event => {
 async function refresh() {
  const currentRequest = ++requestId;
  try {
-  const response=await fetch('./api/dashboard?range=' + selectedRange,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const response=await fetch(STATIC ? './data/' + selectedRange + '.json' : './api/dashboard?range=' + selectedRange,{cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error('داشبورد در دسترس نیست');
   const data = await response.json();
   if (currentRequest !== requestId) return;
