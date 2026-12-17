@@ -25,6 +25,7 @@ const document={
  getElementById(id){
   if(!nodes.has(id)) {
    const node=element();
+   if(id==='resolution') Object.assign(node,{options:[{value:'0'}],selectedOptions:[{disabled:false}],value:'0'});
    if(id==='axis')node.children=[element(),element(),element()];
    nodes.set(id,node);
   }
@@ -56,8 +57,8 @@ const context={
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('public/app.js','utf8'),context);
 await new Promise(resolve=>setImmediate(resolve));
-assert.ok(rects.some(r=>r.color==='#ffffff' && r.h>=1 && r.w>=1),'direct USDT drawn as a flat candle');
-assert.ok(strokes.some(s=>s.color==='#ff5722' && s.path.length===2 && s.path[0][0]!==s.path[1][0]),'isolated BTC drawn as a short line');
+assert.ok(strokes.some(s=>s.color==='#126e88' && s.path.length===2),'direct USDT drawn as a line');
+assert.ok(rects.some(r=>r.color==='#bc5135' && r.w===4),'isolated BTC drawn as a point');
 vm.runInContext('showChartHover('+slot+')',context);
 let tooltip=nodes.get('chart-tooltip');
 assert.equal(tooltip.hidden,false);
@@ -88,8 +89,8 @@ const before = strokes.length;
 rateList2.children[3].click();
 assert.ok(rateList2.children[3].className.includes('is-hidden'));
 assert.ok(strokes.slice(before).length > 0, 'remaining series still drawn');
-assert.ok(!strokes.slice(before).some(s=>s.color==='#ff5722'), 'hidden BTC line not drawn');
-console.log('PASS: candle rendering, tooltip with four series, legend toggle, keyboard navigation and pointer cleanup.');
+assert.ok(!strokes.slice(before).some(s=>s.color==='#bc5135'), 'hidden BTC line not drawn');
+console.log('PASS: line rendering, tooltip with four series, legend toggle, keyboard navigation and pointer cleanup.');
 
 
 });
