@@ -105,3 +105,36 @@ select:focus-visible { outline: 2px solid #f0cf83; outline-offset: 3px; }
 
 .rate-item{cursor:pointer}
 .rate-item.is-hidden{opacity:.45}
+
+main { width: min(1440px, calc(100% - 32px)); margin: 28px auto; display: grid; gap: 16px; }
+main > header { border-bottom: 1px solid #344136; }
+h1 { margin: 0 0 14px; }
+.card { min-width: 0; margin: 0; padding: 18px; border-radius: 12px; }
+.market-chart { grid-row: 2; }
+.chart-header { justify-content: flex-start; gap: 8px; }
+.chart-header h2, #quotes-title { color: #f5f4e9; font-size: 1.05rem; }
+#export-json { margin-inline-start: auto; }
+.chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; margin-top: 12px; border-block: 1px solid #344136; }
+.ranges { display: inline-flex; gap: 2px; min-width: 0; margin: 0; padding: 3px; border: 0; border-radius: 8px; background: #111713; }
+.ranges label { position: relative; cursor: pointer; }
+.ranges input { position: absolute; opacity: 0; }
+.ranges span { display: block; padding: 6px 10px; border-radius: 5px; font-size: .83rem; }
+.ranges input:checked + span { background: #dfc17a; color: #171b14; }
+.ranges input:focus-visible + span, .rate-item:focus-visible { outline: 2px solid #dfc17a; outline-offset: 2px; }
+.chart-type { display: flex; align-items: center; gap: 8px; color: #c2cdbf; font-size: .82rem; }
+.chart-type select { min-height: 36px; }
+#chart-wrap { margin-top: 16px; background: #131b16; border-radius: 6px; }
+#chart { height: clamp(280px, 42vh, 500px); margin: 0; }
+#axis { margin-top: 6px; font-size: .7rem; }
+#empty { padding: 70px 0; text-align: center; }
+.rate-list { gap: 0; margin-top: 8px; }
+.rate-item { padding: 14px 6px; border-bottom: 1px solid #344136; }
+.rate-item:hover { background: #202c24; }
+.rate-label bdi { display: block; color: #b8c4b7; font: .72rem/1.6 monospace; }
+@media (min-width: 820px) {
+ main { grid-template-columns: minmax(245px, 28%) minmax(0, 1fr); align-items: start; }
+ main > header, main > footer { grid-column: 1 / -1; }
+ .quotes { grid-column: 1; grid-row: 2; }
+ .market-chart { grid-column: 2; }
+ #chart { height: clamp(360px, 50vh, 580px); }
+}
