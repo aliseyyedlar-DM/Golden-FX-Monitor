@@ -14,7 +14,6 @@ const axisTime = new Intl.DateTimeFormat('fa-IR', {
  timeZone: 'Asia/Tehran', year: 'numeric', month: 'short', day: 'numeric',
  hour: '2-digit', minute: '2-digit'
 });
-let chartType = 'mixed';
 let selectedRange = 'day';
 let requestId = 0;
 let snapshot, receivedAt=0, unreachable=false;
@@ -157,6 +156,7 @@ function draw() {
  }
  if (selector.selectedOptions[0].disabled) selector.value = '0';
  const interval = Number(selector.value) * 60000 || candleMs;
+ const chartType = $('chart-type').value || 'mixed';
  const all = lines().map(line => ({
   ...line,
   candle: chartType === 'candle' || (chartType === 'mixed' && line.symbol === 'USDT/IRT'),
@@ -244,13 +244,6 @@ function draw() {
     ctx.fillRect(xOf(first.slot_ms) - 2, yOf(first.rate) - 2, 4, 4);
    } else {
     ctx.stroke();
-    if (chartType === 'area') {
-     ctx.lineTo(xOf(last.slot_ms), height - 10);
-     ctx.lineTo(xOf(first.slot_ms), height - 10);
-     ctx.globalAlpha = 0.12;
-     ctx.fill();
-     ctx.globalAlpha = 1;
-    }
    }
    segment = [];
   }
@@ -392,10 +385,7 @@ $('export-json').addEventListener('click', () => {
  }
 });
 $('resolution').addEventListener('change', draw);
-$('chart-type').addEventListener('change', event => {
- chartType = event.target.value;
- draw();
-});
+$('chart-type').addEventListener('change', draw);
 $('time-range').addEventListener('change', event => {
  selectedRange = event.target.value;
  $('export-json').disabled = true;
