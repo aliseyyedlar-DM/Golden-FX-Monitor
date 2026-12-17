@@ -14,6 +14,7 @@ const axisTime = new Intl.DateTimeFormat('fa-IR', {
  timeZone: 'Asia/Tehran', year: 'numeric', month: 'short', day: 'numeric',
  hour: '2-digit', minute: '2-digit'
 });
+let chartType = 'line';
 let selectedRange = 'day';
 let requestId = 0;
 let snapshot, receivedAt=0, unreachable=false;
@@ -24,12 +25,12 @@ const legend = $('rate-list');
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'قیمت مستقیم تتر',shortName:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#ffffff',mode:'candle',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'قیمت مستقیم تتر',shortName:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
-  {name:'قیمت تخمینی تتر بر اساس طلا',shortName:'قیمت تخمینی بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#FFEB3B',mode:'line',points:snapshot?.history ?? [],latest:snapshot?.latest},
-  {name:'قیمت تخمینی تتر بر اساس اتریوم',shortName:'قیمت تخمینی بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#4CAF50',mode:'line',points:extra.filter(p=>p.series==='eth_implied'),
+  {name:'قیمت تخمینی تتر بر اساس طلا',shortName:'قیمت تخمینی بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#FFEB3B',points:snapshot?.history ?? [],latest:snapshot?.latest},
+  {name:'قیمت تخمینی تتر بر اساس اتریوم',shortName:'قیمت تخمینی بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#4CAF50',points:extra.filter(p=>p.series==='eth_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')},
-  {name:'قیمت تخمینی تتر بر اساس بیت کوین',shortName:'قیمت تخمینی بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#ff5722',mode:'line',points:extra.filter(p=>p.series==='btc_implied'),
+  {name:'قیمت تخمینی تتر بر اساس بیت کوین',shortName:'قیمت تخمینی بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#ff5722',points:extra.filter(p=>p.series==='btc_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='btc_implied')}
  ];
 }
@@ -145,6 +146,7 @@ function draw() {
  const axisLabels = $('axis').children;
  axisLabels[0].textContent = axisTime.format(start);
  axisLabels[1].textContent = axisTime.format(end - duration / 2);
+ axisLabels[2].textContent = axisTime.format(end);
  $('empty').textContent = visible.length
   ? 'در این بازه دادهٔ معتبر ثبت نشده است.'
   : 'همهٔ نرخ‌ها از نمودار پنهان شده‌اند.';
@@ -161,25 +163,15 @@ function draw() {
  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
  const ctx=canvas.getContext('2d');
  ctx.scale(scale,scale);ctx.font='12px Vazirmatn, Tahoma, sans-serif';
- // Candles fall back to the closing rate for rows that predate open/high/low.
- const openOf = point => point.open_rate ?? point.rate;
- const highOf = point => point.high_rate ?? point.rate;
- const lowOf = point => point.low_rate ?? point.rate;
- // Candles span their low to high; lines use their closing rate only.
- const extents = visible.flatMap(line => line.points.map(point =>
-  line.mode === 'candle' ? [lowOf(point), highOf(point)] : [point.rate, point.rate]));
- const min=Math.min(...extents.map(extent => extent[0]));
- const max=Math.max(...extents.map(extent => extent[1]));
- const {lo, hi, ticks} = chartScale(min, max);
+ const rates = points.map(point => point.rate);
+ const {lo, hi, ticks} = chartScale(Math.min(...rates), Math.max(...rates));
  const left=Math.max(ctx.measureText(format.format(hi)).width,
   ctx.measureText(format.format(lo)).width)+10;
  const plotWidth=Math.max(1,width-left-5);
- const xOf = slot => left + (slot - start) / duration * plotWidth;
+ const xOf = slot => left + Math.max(0, (slot - start) / duration) * plotWidth;
  const yOf = value => 10 + (hi-value)/(hi-lo)*(height-20);
- const candleWidth = Math.max(1, plotWidth * candleMs / duration);
- const bodyWidth = Math.max(1, candleWidth * 0.6);
  canvas.setAttribute('aria-label','نرخ‌های بازهٔ ' + ranges[snapshot?.range ?? selectedRange] + ' به تومان برای هر تتر. '+
-  visible.map(line=>line.name+': '+format.format(line.points.length)+' کندل').join('. '));
+  visible.map(line=>line.name+': '+format.format(line.points.length)+' نقطه').join('. '));
  for(const tick of ticks) {
   const y=yOf(tick);
   ctx.fillStyle='#b8c4b7';ctx.fillText(format.format(tick),0,y+4);
@@ -187,8 +179,8 @@ function draw() {
  }
  const slots = [...new Set(points.map(point => point.slot_ms))].sort((a, b) => a - b);
  chartState = {
-  left, plotWidth, start, duration, candleWidth, slots,
-  series: all.map(line => ({
+  left, plotWidth, start, duration, slots, xOf,
+  series: visible.map(line => ({
    name: line.name,
    shortName: line.shortName,
    color: line.color,
@@ -196,51 +188,35 @@ function draw() {
    origins: new Map(line.points.map(point => [point.slot_ms, point.data_origin]))
   }))
  };
- // Candle series: a wick from high to low and a body from open to close. Rising candles are filled, falling ones outlined.
- // Other series: a line through closing rates; an isolated sample is drawn as a short tick.
- for(const line of [...visible].reverse()) {
-  ctx.strokeStyle=ctx.fillStyle=line.color;
-  if (line.mode === 'candle') {
-   ctx.lineWidth=1;
-   for(const point of line.points) {
-    const x = xOf(point.slot_ms) + candleWidth / 2;
-    ctx.beginPath();
-    ctx.moveTo(x, yOf(highOf(point)));
-    ctx.lineTo(x, yOf(lowOf(point)));
+ for (const line of [...visible].reverse()) {
+  ctx.strokeStyle = ctx.fillStyle = line.color;
+  ctx.lineWidth = 2;
+  let segment = [];
+  function paintSegment() {
+   if (!segment.length) return;
+   const first = segment[0], last = segment[segment.length - 1];
+   ctx.beginPath();
+   ctx.moveTo(xOf(first.slot_ms), yOf(first.rate));
+   for (const point of segment.slice(1)) ctx.lineTo(xOf(point.slot_ms), yOf(point.rate));
+   if (segment.length === 1) {
+    ctx.fillRect(xOf(first.slot_ms) - 2, yOf(first.rate) - 2, 4, 4);
+   } else {
     ctx.stroke();
-    const openY = yOf(openOf(point)), closeY = yOf(point.rate);
-    const bodyTop = Math.min(openY, closeY);
-    const bodyHeight = Math.max(1, Math.abs(closeY - openY));
-    if (point.rate >= openOf(point)) ctx.fillRect(x - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
-    else ctx.strokeRect(x - bodyWidth / 2 + 0.5, bodyTop + 0.5, bodyWidth, bodyHeight);
+    if (chartType === 'area') {
+     ctx.lineTo(xOf(last.slot_ms), height - 10);
+     ctx.lineTo(xOf(first.slot_ms), height - 10);
+     ctx.globalAlpha = 0.12;
+     ctx.fill();
+     ctx.globalAlpha = 1;
+    }
    }
-   continue;
+   segment = [];
   }
-  ctx.lineWidth=1.5;
-  const gap = candleMs * 2;
-  ctx.beginPath();
-  let previous;
-  for(const point of line.points) {
-   const x = xOf(point.slot_ms) + candleWidth / 2;
-   const y = yOf(point.rate);
-   if (previous != null && point.slot_ms - previous <= gap) ctx.lineTo(x, y);
-   else ctx.moveTo(x, y);
-   previous = point.slot_ms;
+  for (const point of line.points) {
+   if (segment.length && point.slot_ms - segment[segment.length - 1].slot_ms > candleMs * 2) paintSegment();
+   segment.push(point);
   }
-  ctx.stroke();
-  for (let index = 0; index < line.points.length; index++) {
-   const point = line.points[index];
-   const connectedBefore = index > 0 && point.slot_ms - line.points[index - 1].slot_ms <= gap;
-   const connectedAfter = index + 1 < line.points.length && line.points[index + 1].slot_ms - point.slot_ms <= gap;
-   if (!connectedBefore && !connectedAfter) {
-    const x = xOf(point.slot_ms) + candleWidth / 2;
-    const y = yOf(point.rate);
-    ctx.beginPath();
-    ctx.moveTo(Math.max(left, x - 4), y);
-    ctx.lineTo(Math.min(left + plotWidth, x + 4), y);
-    ctx.stroke();
-   }
-  }
+  paintSegment();
  }
 }
 
@@ -252,8 +228,8 @@ function hideChartHover() {
 function showChartHover(slot) {
  if (!chartState) return;
  hoveredSlot = slot;
- const {left, plotWidth, start, duration, candleWidth, series} = chartState;
- const x = left + (slot - start) / duration * plotWidth + candleWidth / 2;
+ const {xOf, series} = chartState;
+ const x = xOf(slot);
  const cursor = $('chart-cursor');
  cursor.style.left = x + 'px';
  cursor.hidden = false;
@@ -372,6 +348,10 @@ $('export-json').addEventListener('click', () => {
   link.remove();
   if (downloadUrl) setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
  }
+});
+$('chart-type').addEventListener('change', event => {
+ chartType = event.target.value;
+ draw();
 });
 $('time-range').addEventListener('change', event => {
  selectedRange = event.target.value;
