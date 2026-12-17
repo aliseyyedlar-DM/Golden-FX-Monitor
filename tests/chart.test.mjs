@@ -61,7 +61,8 @@ const candleColors = () => [...new Set(strokes.filter(s => s.path.length === 2 &
 assert.deepEqual(candleColors(), ['#126e88']);
 for (const [mode, expected] of [['candle',['#126e88','#1b815f','#a16c08','#bc5135']], ['line',[]]]) {
  strokes.length = 0;
- nodes.get('chart-type').change({target:{value:mode}});
+ nodes.get('chart-type').value = mode;
+ nodes.get('chart-type').change();
  assert.deepEqual(candleColors(),expected);
 }
 const aggregated = vm.runInContext("sampleAtInterval([{slot_ms:1,open_rate:10,high_rate:17,low_rate:8,rate:12},{slot_ms:2,open_rate:12,high_rate:14,low_rate:7,rate:13}], 10)[0]",context);

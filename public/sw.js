@@ -1,6 +1,6 @@
 const BASE = new URL('./', self.location.href);
-const CACHE = 'gold-fx-shell-v4-' + BASE.pathname;
-const SHELL = ['./', './style.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/Vazirmatn-Regular.ttf', './fonts/Vazirmatn-Bold.ttf']
+const CACHE = 'gold-fx-shell-v5-' + BASE.pathname;
+const SHELL = ['./', './style.css', './app.js?v=06-modes2', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/Vazirmatn-Regular.ttf', './fonts/Vazirmatn-Bold.ttf']
   .map(path => new URL(path, BASE).href);
 
 self.addEventListener('install', event => {
@@ -8,7 +8,7 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(key => key.startsWith('gold-fx-shell-v3-' + BASE.pathname) && key !== CACHE)
+    keys.filter(key => ['gold-fx-shell-v3-', 'gold-fx-shell-v4-'].some(prefix => key === prefix + BASE.pathname))
       .map(key => caches.delete(key))
   )));
 });
