@@ -213,7 +213,11 @@ function draw() {
  const candles = visible.filter(line => line.candle);
  const clusterWidth = Math.min(42, plotWidth * interval / duration * 0.8);
  const bodyWidth = clusterWidth / Math.max(1, candles.length);
- for (const line of [...visible].reverse()) {
+ const drawOrder = [...visible].reverse();
+ // Paint the direct USDT candles behind the other series.
+ const base = drawOrder.find(line => line.candle && line.symbol === 'USDT/IRT');
+ if (base) drawOrder.unshift(...drawOrder.splice(drawOrder.indexOf(base), 1));
+ for (const line of drawOrder) {
   ctx.strokeStyle = ctx.fillStyle = line.color;
   ctx.lineWidth = 2;
   if (line.candle) {
