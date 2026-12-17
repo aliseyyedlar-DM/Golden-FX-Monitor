@@ -5,11 +5,12 @@ import test from 'node:test';
 test('BTC single sample, four-rate tooltip and keyboard navigation', async () => {
 const now=Date.now(), hour=1800000, slot=Math.floor(now/hour)*hour;
 const nodes=new Map(), strokes=[], rects=[]; const intervals=[];
+const paint = [];
 const ctx={
- path:[], scale(){}, measureText(){return {width:65}}, fillText(){},fillRect(x,y,w,h){rects.push({color:this.fillStyle,x,y,w,h})}, strokeRect(){},
+ path:[], scale(){}, measureText(){return {width:65}}, fillText(){},fillRect(x,y,w,h){paint.push(this.fillStyle);rects.push({color:this.fillStyle,x,y,w,h})}, strokeRect(){},
  beginPath(){this.path=[]},moveTo(x,y){this.path.push([x,y])},
  lineTo(x,y){this.path.push([x,y])},
- stroke(){strokes.push({color:this.strokeStyle,path:[...this.path]})}
+ stroke(){paint.push(this.strokeStyle);strokes.push({color:this.strokeStyle,path:[...this.path]})}
 };
 function element() {
  return {
@@ -59,6 +60,9 @@ vm.runInContext(fs.readFileSync('public/app.js','utf8'),context);
 await new Promise(resolve=>setImmediate(resolve));
 const candleColors = () => [...new Set(strokes.filter(s => s.path.length === 2 && s.path[0][0] === s.path[1][0]).map(s=>s.color))].sort();
 assert.deepEqual(candleColors(), ['#000000']);
+for (const color of ['#e6b800','#14803c','#d5222a']) {
+ assert.ok(paint.indexOf(color) > paint.lastIndexOf('#000000'), 'USDT candles below ' + color);
+}
 for (const [mode, expected] of [['candle',['#000000','#14803c','#d5222a','#e6b800']], ['line',[]]]) {
  strokes.length = 0;
  nodes.get('chart-type').value = mode;
