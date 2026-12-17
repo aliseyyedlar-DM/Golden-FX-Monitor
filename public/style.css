@@ -138,3 +138,22 @@ h1 { margin: 0 0 14px; }
  .market-chart { grid-column: 2; }
  #chart { height: clamp(360px, 50vh, 580px); }
 }
+
+:root { color-scheme: light; background:#f2f5f6; color:#192d36; }
+.card { background:white; border-color:#d4dfe2; }
+.market-chart { padding:0; overflow:hidden; }
+.chart-header,.chart-toolbar,.chart-bottom { padding:10px 16px; }
+.chart-toolbar { margin:0; justify-content:flex-start; background:#f7fafb; border-color:#dce4e6; }
+.chart-bottom { display:flex; align-items:center; justify-content:space-between; direction:ltr; border-top:1px solid #dce4e6; }
+.chart-header h2,#quotes-title,.rate-number { color:#18323c; }
+.chart-type,.unit,.meta,footer,#axis,.rate-label bdi,#status,#empty,small,.chart-bottom small { color:#536873; }
+.chart-type select,#export-json,.ranges { color:#203e49; background:white; border-color:#c5d2d7; }
+.ranges input:checked + span { background:#dbedf1; color:#10586c; }
+#chart-wrap { background:white; margin:14px 10px 0; }
+#axis { margin:0 12px 10px; }
+#chart-tooltip { background:white; border-color:#ccd8dc; }
+#chart-cursor { background:#60818c; }
+.tooltip-note { color:#546976; border-color:#dae3e6; }
+.rate-item,main > header { border-color:#dce5e8; }
+.rate-item:hover { background:#f0f7f8; }
+.market-chart > p { margin-inline:16px; }

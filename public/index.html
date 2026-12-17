@@ -28,12 +28,9 @@
       <button id="export-json" type="button" disabled>خروجی JSON</button>
     </div>
     <div class="chart-toolbar">
-      <fieldset id="time-range" class="ranges" aria-label="بازهٔ زمانی">
-        <label><input type="radio" name="range" value="day" checked><span>۱ روز</span></label>
-        <label><input type="radio" name="range" value="week"><span>۱ هفته</span></label>
-        <label><input type="radio" name="range" value="month"><span>۱ ماه</span></label>
-        <label><input type="radio" name="range" value="year"><span>۱ سال</span></label>
-      </fieldset>
+      <label class="chart-type">فاصلهٔ نقاط
+        <select id="resolution"><option value="0">خودکار</option><option value="30">۳۰ دقیقه</option><option value="60">۱ ساعت</option><option value="120">۲ ساعت</option><option value="240">۴ ساعت</option><option value="720">۱۲ ساعت</option><option value="1440">۱ روز</option><option value="10080">۱ هفته</option><option value="40320">۴ هفته</option></select>
+      </label>
       <label class="chart-type">نوع نمودار
         <select id="chart-type"><option value="line">خطی</option><option value="area">سطحی</option></select>
       </label>
@@ -49,6 +46,12 @@
       <div id="chart-tooltip" hidden role="tooltip"></div>
     </div>
     <div id="axis" hidden><span>۲۴ ساعت پیش</span><span>۱۲ ساعت پیش</span><span>اکنون</span></div>
+    <div class="chart-bottom">      <fieldset id="time-range" class="ranges" dir="ltr" aria-label="بازهٔ زمانی">
+        <label><input type="radio" name="range" value="day" checked><span>1D</span></label>
+        <label><input type="radio" name="range" value="week"><span>1W</span></label>
+        <label><input type="radio" name="range" value="month"><span>1M</span></label>
+        <label><input type="radio" name="range" value="year"><span>1Y</span></label>
+      </fieldset><small>وقت تهران</small></div>
   </section>
   <footer>ثبت هر ۵ دقیقه · زمان‌ها به وقت تهران</footer>
 </main>
