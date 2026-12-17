@@ -58,8 +58,8 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync('public/app.js','utf8'),context);
 await new Promise(resolve=>setImmediate(resolve));
 const candleColors = () => [...new Set(strokes.filter(s => s.path.length === 2 && s.path[0][0] === s.path[1][0]).map(s=>s.color))].sort();
-assert.deepEqual(candleColors(), ['#126e88']);
-for (const [mode, expected] of [['candle',['#126e88','#1b815f','#a16c08','#bc5135']], ['line',[]]]) {
+assert.deepEqual(candleColors(), ['#000000']);
+for (const [mode, expected] of [['candle',['#000000','#14803c','#d5222a','#e6b800']], ['line',[]]]) {
  strokes.length = 0;
  nodes.get('chart-type').value = mode;
  nodes.get('chart-type').change();
@@ -67,7 +67,7 @@ for (const [mode, expected] of [['candle',['#126e88','#1b815f','#a16c08','#bc513
 }
 const aggregated = vm.runInContext("sampleAtInterval([{slot_ms:1,open_rate:10,high_rate:17,low_rate:8,rate:12},{slot_ms:2,open_rate:12,high_rate:14,low_rate:7,rate:13}], 10)[0]",context);
 assert.deepEqual([aggregated.open_rate, aggregated.high_rate, aggregated.low_rate, aggregated.rate],[10,17,7,13]);
-assert.ok(rects.some(r=>r.color==='#bc5135' && r.w===4),'isolated BTC drawn as a point');
+assert.ok(rects.some(r=>r.color==='#d5222a' && r.w===4),'isolated BTC drawn as a point');
 vm.runInContext('showChartHover('+slot+')',context);
 let tooltip=nodes.get('chart-tooltip');
 assert.equal(tooltip.hidden,false);
@@ -98,7 +98,7 @@ const before = strokes.length;
 rateList2.children[3].click();
 assert.ok(rateList2.children[3].className.includes('is-hidden'));
 assert.ok(strokes.slice(before).length > 0, 'remaining series still drawn');
-assert.ok(!strokes.slice(before).some(s=>s.color==='#bc5135'), 'hidden BTC line not drawn');
+assert.ok(!strokes.slice(before).some(s=>s.color==='#d5222a'), 'hidden BTC line not drawn');
 console.log('PASS: line rendering, tooltip with four series, legend toggle, keyboard navigation and pointer cleanup.');
 
 
