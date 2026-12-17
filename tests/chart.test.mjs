@@ -57,7 +57,15 @@ const context={
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('public/app.js','utf8'),context);
 await new Promise(resolve=>setImmediate(resolve));
-assert.ok(strokes.some(s=>s.color==='#126e88' && s.path.length===2),'direct USDT drawn as a line');
+const candleColors = () => [...new Set(strokes.filter(s => s.path.length === 2 && s.path[0][0] === s.path[1][0]).map(s=>s.color))].sort();
+assert.deepEqual(candleColors(), ['#126e88']);
+for (const [mode, expected] of [['candle',['#126e88','#1b815f','#a16c08','#bc5135']], ['line',[]]]) {
+ strokes.length = 0;
+ nodes.get('chart-type').change({target:{value:mode}});
+ assert.deepEqual(candleColors(),expected);
+}
+const aggregated = vm.runInContext("sampleAtInterval([{slot_ms:1,open_rate:10,high_rate:17,low_rate:8,rate:12},{slot_ms:2,open_rate:12,high_rate:14,low_rate:7,rate:13}], 10)[0]",context);
+assert.deepEqual([aggregated.open_rate, aggregated.high_rate, aggregated.low_rate, aggregated.rate],[10,17,7,13]);
 assert.ok(rects.some(r=>r.color==='#bc5135' && r.w===4),'isolated BTC drawn as a point');
 vm.runInContext('showChartHover('+slot+')',context);
 let tooltip=nodes.get('chart-tooltip');

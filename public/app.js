@@ -14,7 +14,7 @@ const axisTime = new Intl.DateTimeFormat('fa-IR', {
  timeZone: 'Asia/Tehran', year: 'numeric', month: 'short', day: 'numeric',
  hour: '2-digit', minute: '2-digit'
 });
-let chartType = 'line';
+let chartType = 'mixed';
 let selectedRange = 'day';
 let requestId = 0;
 let snapshot, receivedAt=0, unreachable=false;
@@ -134,11 +134,16 @@ function toggleSeries(name) {
 }
 function sampleAtInterval(points, interval) {
  const buckets = new Map();
- for (const point of points) {
-  const bucket = Math.floor(point.slot_ms / interval);
-  if (!buckets.has(bucket) || point.slot_ms >= buckets.get(bucket).slot_ms) buckets.set(bucket, point);
+ for (const point of [...points].sort((a,b) => a.slot_ms - b.slot_ms)) {
+  const slot = Math.floor(point.slot_ms / interval) * interval;
+  const previous = buckets.get(slot);
+  buckets.set(slot, {
+   ...point, slot_ms: slot, open_rate: previous?.open_rate ?? point.open_rate ?? point.rate,
+   high_rate: Math.max(previous?.high_rate ?? -Infinity, point.high_rate ?? point.rate),
+   low_rate: Math.min(previous?.low_rate ?? Infinity, point.low_rate ?? point.rate)
+  });
  }
- return [...buckets.values()].sort((a,b) => a.slot_ms - b.slot_ms);
+ return [...buckets.values()];
 }
 function draw() {
  const duration = snapshot?.duration ?? 86400000;
@@ -154,6 +159,7 @@ function draw() {
  const interval = Number(selector.value) * 60000 || candleMs;
  const all = lines().map(line => ({
   ...line,
+  candle: chartType === 'candle' || (chartType === 'mixed' && line.symbol === 'USDT/IRT'),
   points: sampleAtInterval(line.points.filter(point => point.slot_ms + candleMs > start && point.slot_ms <= end), interval)
  }));
  const visible = all.filter(line => !hiddenSeries.has(line.name));
@@ -178,7 +184,7 @@ function draw() {
  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
  const ctx=canvas.getContext('2d');
  ctx.scale(scale,scale);ctx.font='12px Vazirmatn, Tahoma, sans-serif';
- const rates = points.map(point => point.rate);
+ const rates = visible.flatMap(line => line.points.flatMap(point => line.candle ? [point.low_rate, point.high_rate] : [point.rate]));
  const {lo, hi, ticks} = chartScale(Math.min(...rates), Math.max(...rates));
  const rail=Math.max(ctx.measureText(format.format(hi)).width,
   ctx.measureText(format.format(lo)).width)+10;
@@ -204,9 +210,29 @@ function draw() {
    origins: new Map(line.points.map(point => [point.slot_ms, point.data_origin]))
   }))
  };
+ const candles = visible.filter(line => line.candle);
+ const clusterWidth = Math.min(42, plotWidth * interval / duration * 0.8);
+ const bodyWidth = clusterWidth / Math.max(1, candles.length);
  for (const line of [...visible].reverse()) {
   ctx.strokeStyle = ctx.fillStyle = line.color;
   ctx.lineWidth = 2;
+  if (line.candle) {
+   ctx.lineWidth = 1;
+   const offset = (candles.indexOf(line) + 0.5 - candles.length / 2) * bodyWidth;
+   for (const point of line.points) {
+    const center = Math.max(left + clusterWidth / 2, Math.min(left + plotWidth - clusterWidth / 2, xOf(point.slot_ms))) + offset;
+    ctx.beginPath();
+    ctx.moveTo(center, yOf(point.high_rate));
+    ctx.lineTo(center, yOf(point.low_rate));
+    ctx.stroke();
+    const top = yOf(Math.max(point.open_rate, point.rate));
+    const height = Math.max(1, Math.abs(yOf(point.open_rate) - yOf(point.rate)));
+    const width = Math.max(1, bodyWidth * 0.8);
+    if (point.rate >= point.open_rate) ctx.fillRect(center - width / 2, top, width, height);
+    else ctx.strokeRect(center - width / 2, top, width, height);
+   }
+   continue;
+  }
   let segment = [];
   function paintSegment() {
    if (!segment.length) return;

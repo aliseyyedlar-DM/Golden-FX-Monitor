@@ -13,7 +13,7 @@
 </head>
 <body>
 <main>
-  <header><h1><span dir="ltr">Golden-FX-Monitor</span> <small><span dir="ltr">0.5-beta</span></small></h1></header>
+  <header><h1><span dir="ltr">Golden-FX-Monitor</span> <small><span dir="ltr">0.6 beta</span></small></h1></header>
   <section class="card quotes" aria-labelledby="quotes-title">
     <h2 id="quotes-title">نرخ‌های تتر</h2>
     <div id="rate-list" class="rate-list"></div>
@@ -32,7 +32,7 @@
         <select id="resolution"><option value="0">خودکار</option><option value="30">۳۰ دقیقه</option><option value="60">۱ ساعت</option><option value="120">۲ ساعت</option><option value="240">۴ ساعت</option><option value="720">۱۲ ساعت</option><option value="1440">۱ روز</option><option value="10080">۱ هفته</option><option value="40320">۴ هفته</option></select>
       </label>
       <label class="chart-type">نوع نمودار
-        <select id="chart-type"><option value="line">خطی</option><option value="area">سطحی</option></select>
+        <select id="chart-type"><option value="mixed" selected>تتر کندلی، بقیه خطی</option><option value="candle">همه کندلی</option><option value="line">همه خطی</option><option value="area">سطحی</option></select>
       </label>
     </div>
     <p id="export-status" class="meta" role="status"></p>
