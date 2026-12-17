@@ -25,12 +25,12 @@ const legend = $('rate-list');
 function lines() {
  const extra=snapshot?.additionalHistory ?? [];
  return [
-  {name:'قیمت مستقیم تتر',shortName:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#ffffff',points:extra.filter(p=>p.series==='usdt_direct'),
+  {name:'قیمت مستقیم تتر',shortName:'قیمت مستقیم تتر',symbol:'USDT/IRT',color:'#126e88',points:extra.filter(p=>p.series==='usdt_direct'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='usdt_direct')},
-  {name:'قیمت تخمینی تتر بر اساس طلا',shortName:'قیمت تخمینی بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#FFEB3B',points:snapshot?.history ?? [],latest:snapshot?.latest},
-  {name:'قیمت تخمینی تتر بر اساس اتریوم',shortName:'قیمت تخمینی بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#4CAF50',points:extra.filter(p=>p.series==='eth_implied'),
+  {name:'قیمت تخمینی تتر بر اساس طلا',shortName:'قیمت تخمینی بر اساس طلا',symbol:'USDT/XAUT/IRT',color:'#a16c08',points:snapshot?.history ?? [],latest:snapshot?.latest},
+  {name:'قیمت تخمینی تتر بر اساس اتریوم',shortName:'قیمت تخمینی بر اساس اتریوم',symbol:'USDT/ETH/IRT',color:'#1b815f',points:extra.filter(p=>p.series==='eth_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='eth_implied')},
-  {name:'قیمت تخمینی تتر بر اساس بیت کوین',shortName:'قیمت تخمینی بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#ff5722',points:extra.filter(p=>p.series==='btc_implied'),
+  {name:'قیمت تخمینی تتر بر اساس بیت کوین',shortName:'قیمت تخمینی بر اساس بیت کوین',symbol:'USDT/BTC/IRT',color:'#bc5135',points:extra.filter(p=>p.series==='btc_implied'),
    latest:snapshot?.additionalLatest?.find(p=>p.series==='btc_implied')}
  ];
 }
@@ -132,14 +132,29 @@ function toggleSeries(name) {
  renderStatus();
  draw();
 }
+function sampleAtInterval(points, interval) {
+ const buckets = new Map();
+ for (const point of points) {
+  const bucket = Math.floor(point.slot_ms / interval);
+  if (!buckets.has(bucket) || point.slot_ms >= buckets.get(bucket).slot_ms) buckets.set(bucket, point);
+ }
+ return [...buckets.values()].sort((a,b) => a.slot_ms - b.slot_ms);
+}
 function draw() {
  const duration = snapshot?.duration ?? 86400000;
  const end = snapshot?.now ?? Date.now();
  const start = end - duration;
  const candleMs = snapshot?.candle_ms ?? CANDLE;
+ const selector = $('resolution');
+ for (const option of selector.options) {
+  const ms = Number(option.value) * 60000;
+  option.disabled = ms > 0 && (ms < candleMs || ms % candleMs !== 0 || ms >= duration);
+ }
+ if (selector.selectedOptions[0].disabled) selector.value = '0';
+ const interval = Number(selector.value) * 60000 || candleMs;
  const all = lines().map(line => ({
   ...line,
-  points: line.points.filter(point => point.slot_ms + candleMs > start && point.slot_ms <= end)
+  points: sampleAtInterval(line.points.filter(point => point.slot_ms + candleMs > start && point.slot_ms <= end), interval)
  }));
  const visible = all.filter(line => !hiddenSeries.has(line.name));
  $('history-title').textContent = 'نمودار ' + ranges[snapshot?.range ?? selectedRange];
@@ -165,17 +180,18 @@ function draw() {
  ctx.scale(scale,scale);ctx.font='12px Vazirmatn, Tahoma, sans-serif';
  const rates = points.map(point => point.rate);
  const {lo, hi, ticks} = chartScale(Math.min(...rates), Math.max(...rates));
- const left=Math.max(ctx.measureText(format.format(hi)).width,
+ const rail=Math.max(ctx.measureText(format.format(hi)).width,
   ctx.measureText(format.format(lo)).width)+10;
- const plotWidth=Math.max(1,width-left-5);
+ const left = 5;
+ const plotWidth=Math.max(1,width-rail-left-6);
  const xOf = slot => left + Math.max(0, (slot - start) / duration) * plotWidth;
  const yOf = value => 10 + (hi-value)/(hi-lo)*(height-20);
  canvas.setAttribute('aria-label','نرخ‌های بازهٔ ' + ranges[snapshot?.range ?? selectedRange] + ' به تومان برای هر تتر. '+
   visible.map(line=>line.name+': '+format.format(line.points.length)+' نقطه').join('. '));
  for(const tick of ticks) {
   const y=yOf(tick);
-  ctx.fillStyle='#b8c4b7';ctx.fillText(format.format(tick),0,y+4);
-  ctx.fillStyle='#344136';ctx.fillRect(left,y,plotWidth,1);
+  ctx.fillStyle='#596877';ctx.fillText(format.format(tick),left+plotWidth+6,y+4);
+  ctx.fillStyle='#e4e9ec';ctx.fillRect(left,y,plotWidth,1);
  }
  const slots = [...new Set(points.map(point => point.slot_ms))].sort((a, b) => a - b);
  chartState = {
@@ -213,7 +229,7 @@ function draw() {
    segment = [];
   }
   for (const point of line.points) {
-   if (segment.length && point.slot_ms - segment[segment.length - 1].slot_ms > candleMs * 2) paintSegment();
+   if (segment.length && point.slot_ms - segment[segment.length - 1].slot_ms > interval * 2) paintSegment();
    segment.push(point);
   }
   paintSegment();
@@ -349,6 +365,7 @@ $('export-json').addEventListener('click', () => {
   if (downloadUrl) setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
  }
 });
+$('resolution').addEventListener('change', draw);
 $('chart-type').addEventListener('change', event => {
  chartType = event.target.value;
  draw();
