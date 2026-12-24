@@ -42,7 +42,7 @@ export async function refresh(store, {now: fixedNow, fetchJson = getJson} = {}) 
   const status = !quotes.gold ? 'gold_unavailable' : failed.length ? 'partial' : 'ok';
   store.collector = {attempted_ms: now, status};
   store.refresh = {
-    updated_ms: now, status, source: 'github-actions', schedule_minutes: 15,
+    updated_ms: now, status, source: 'github-actions', schedule_minutes: 5,
     series: Object.fromEntries(SERIES.map(series => [series, quotes[series] ? 'ok' : 'failed'])),
     errors, reconstructed_slots_added: reconstructed, reconstruct_error: reconstructError,
     stale_after_ms: STALE_AFTER_MS
@@ -59,7 +59,7 @@ export async function writeSite(store, outDir, publicDir, now = store.updated_ms
   const indexPath = outDir + '/index.html';
   let html = await readFile(indexPath, 'utf8');
   html = html.replace('<meta name="data-source" content="api">', '<meta name="data-source" content="static">')
-    .replace(/<footer>[^<]*<\/footer>/, '<footer>به‌روزرسانی خودکار با GitHub Actions تقریباً هر ۱۵ دقیقه (ممکن است با تأخیر انجام شود) · زمان‌ها به وقت تهران</footer>');
+    .replace(/<footer>[^<]*<\/footer>/, '<footer>به‌روزرسانی خودکار با GitHub Actions تقریباً هر ۵ دقیقه (ممکن است با تأخیر انجام شود) · زمان‌ها به وقت تهران</footer>');
   await writeFile(indexPath, html);
   for (const range of Object.keys(RANGES)) {
     await writeFile(`${outDir}/data/${range}.json`, JSON.stringify(buildDashboard(store, range, now)));

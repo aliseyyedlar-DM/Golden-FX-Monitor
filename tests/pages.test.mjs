@@ -78,6 +78,7 @@ test('refresh writes observed rows, keeps last good values and reports partial f
   const before = store.rows.length;
   await refresh(store, {now: NOW, fetchJson: fakeJson()});
   assert.equal(store.refresh.status, 'ok');
+  assert.equal(store.refresh.schedule_minutes, 5);
   assert.ok(store.rows.some(r => r[0] === 'gold' && r[1] === SLOT_NOW && r[6] === 1));
   assert.ok(store.rows.length >= before);
   const goldRate = store.latest.gold.rate;
