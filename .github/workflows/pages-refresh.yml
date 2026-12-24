@@ -45,15 +45,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          count=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO/actions/workflows/pages-refresh.yml/runs?status=success&per_page=1" | node -e "process.stdout.write(String(JSON.parse(require('fs').readFileSync(0)).total_count))")
+          runs=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/pages-refresh.yml/runs?status=success&per_page=1")
+          count=$(node -e "process.stdout.write(String(JSON.parse(require('fs').readFileSync(0)).total_count))" <<< "$runs")
+          previous_run=$(node -e "process.stdout.write(String(JSON.parse(require('fs').readFileSync(0)).workflow_runs[0]?.id ?? ''))" <<< "$runs")
           echo "successful earlier runs: $count"
           if [ "$count" = "0" ]; then echo "allow=true" >> "$GITHUB_OUTPUT"; else echo "allow=false" >> "$GITHUB_OUTPUT"; fi
+          echo "previous_run=$previous_run" >> "$GITHUB_OUTPUT"
       - name: Refresh data and build site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN: ${{ steps.seed.outputs.previous_run }}
         run: >
           node pages/refresh.mjs --out site --seed pages/seed-store.json
           --previous-url "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data/store.json"
           --allow-seed ${{ steps.seed.outputs.allow }}
+          --previous-run "$PREVIOUS_RUN"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: site

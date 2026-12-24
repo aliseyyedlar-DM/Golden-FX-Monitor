@@ -110,6 +110,25 @@ test('previous store: only a 404 may bootstrap from the seed', async () => {
   assert.equal((await loadPrevious({url: 'https://x.test/s.json', seedPath: seedPathText}, reply(200, emptyStore()))).from, 'deployed');
 });
 
+test('404 after earlier deployment can restore a nonempty validated artifact without resetting history', async () => {
+  const prior = emptyStore();
+  applyObservation(prior, 'gold', SLOT_NOW, 100);
+  prior.updated_ms = NOW;
+  const reply = (status, body) => async () => ({status, ok: status < 300, json: async () => body});
+  let calls = 0;
+  const options = {url: 'https://x.test/s.json', allowSeed: false, recoverPrevious: async () => { calls++; return prior; }};
+  const recovered = await loadPrevious(options, reply(404));
+  assert.equal(recovered.from, 'previous successful artifact');
+  assert.deepEqual(recovered.store, prior);
+  assert.equal(calls, 1);
+  assert.equal((await loadPrevious(options, reply(200, prior))).from, 'deployed');
+  assert.equal(calls, 1);
+  await assert.rejects(loadPrevious(options, reply(503)), /HTTP 503/);
+  assert.equal(calls, 1);
+  await assert.rejects(loadPrevious({...options, recoverPrevious: async () => emptyStore()}, reply(404)), /refusing to reset history/);
+  await assert.rejects(loadPrevious({...options, recoverPrevious: async () => { throw new Error('expired'); }}, reply(404)), /refusing to reset history/);
+});
+
 test('missed slots are reconstructed from 1-minute candles and marked as reconstructed', async () => {
   const {reconstructMissing} = await import('../pages/sources.mjs');
   const store = emptyStore();
